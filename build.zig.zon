@@ -28,8 +28,8 @@
         // Vulkan binding above: the web backend makes a canvas and a WebGL
         // context on it, and neither loads nor declares a single WebGL call.
         .fluxion_webgl = .{
-            .url = "git+https://github.com/kisstp2006/fluxion-webgl#228b85f17702d28660e3fa6745ad7fcb3faa32ee",
-            .hash = "fluxion_webgl-0.1.0-8yvbdRdVAwDPfmGZBp5vku1-TRr6fCwl5ka84zXvguxU",
+            .url = "git+https://github.com/kisstp2006/fluxion-webgl#96e2dbd476d5c885305ce5f9ecdc5c7f5c40da77",
+            .hash = "fluxion_webgl-0.1.0-8yvbdRt_AwAiIjGJGYHGq2unm_WrevHDQ6nEfEeUP09e",
             .lazy = true,
         },
     },
