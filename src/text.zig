@@ -184,7 +184,9 @@ test "a composition longer than the buffer is cut on a character boundary" {
 
     // Three-byte characters, so a naive truncation at 255 would leave two
     // thirds of one behind and produce text no renderer can draw.
-    const long = "あ" ** 200;
+    const long = try testing.allocator.alloc(u8, 3 * 200);
+    defer testing.allocator.free(long);
+    for (0..200) |i| @memcpy(long[i * 3 ..][0..3], "あ");
     preedit.set(long, 0, 0);
 
     try testing.expect(preedit.text().len <= max_preedit_bytes);
@@ -239,15 +241,15 @@ test "a caret past the end of the text is pulled back to it" {
 test "a composition prints as a person would read it" {
     var buf: [64]u8 = undefined;
     var preedit: Preedit = .{};
-    try testing.expectEqualStrings("(nothing)", try std.fmt.bufPrint(&buf, "{f}", .{preedit}));
+    try testing.expectEqualStrings("(nothing)", try std.mem.print(&buf, "{f}", .{preedit}));
 
     preedit.set("nihon", 2, 2);
     try testing.expectEqualStrings(
         "\"nihon\" caret 2",
-        try std.fmt.bufPrint(&buf, "{f}", .{preedit}),
+        try std.mem.print(&buf, "{f}", .{preedit}),
     );
 
     // No caret asked for, so none printed.
     preedit.set("nihon", -1, -1);
-    try testing.expectEqualStrings("\"nihon\"", try std.fmt.bufPrint(&buf, "{f}", .{preedit}));
+    try testing.expectEqualStrings("\"nihon\"", try std.mem.print(&buf, "{f}", .{preedit}));
 }

@@ -54,7 +54,7 @@ pub const Level = enum(u32) {
 /// One line to the page's console. Stderr everywhere else.
 pub fn write(level: Level, text: []const u8) void {
     if (is_web) {
-        web.js.log(@intFromEnum(level), text.ptr, @intCast(text.len));
+        web.js.log(@backingInt(level), text.ptr, @intCast(text.len));
     } else {
         std.debug.print("{s}\n", .{text});
     }
@@ -143,10 +143,10 @@ pub fn droppedFile(ctx: *const Context, index: usize, gpa: Allocator) error{ Una
 // -------------------------------------------------------------------------
 
 test "the log levels are the numbers the glue expects" {
-    try testing.expectEqual(0, @intFromEnum(Level.debug));
-    try testing.expectEqual(1, @intFromEnum(Level.info));
-    try testing.expectEqual(2, @intFromEnum(Level.warn));
-    try testing.expectEqual(3, @intFromEnum(Level.err));
+    try testing.expectEqual(0, @backingInt(Level.debug));
+    try testing.expectEqual(1, @backingInt(Level.info));
+    try testing.expectEqual(2, @backingInt(Level.warn));
+    try testing.expectEqual(3, @backingInt(Level.err));
     try testing.expectEqual(Level.warn, Level.from(.warn));
 }
 

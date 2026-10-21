@@ -38,7 +38,7 @@ pub fn fromTyped(physical: keys.Key, typed: ?u21) keys.Key {
     if (c < 0x20 or c == 0x7F) return physical;
     if (c < 0x80) {
         const ascii: u8 = @intCast(c);
-        if (std.ascii.isAlphabetic(ascii)) return @enumFromInt(std.ascii.toUpper(ascii));
+        if (std.ascii.isAlphabetic(ascii)) return @fromBackingInt(std.ascii.toUpper(ascii));
         return if (isLetter(physical)) .unknown else physical;
     }
     return physical;
@@ -50,7 +50,7 @@ pub fn fromTyped(physical: keys.Key, typed: ?u21) keys.Key {
 /// the system gives no letter.
 pub fn fromLetter(physical: keys.Key, letter: ?u8) keys.Key {
     if (letter) |l| {
-        if (std.ascii.isAlphabetic(l)) return @enumFromInt(std.ascii.toUpper(l));
+        if (std.ascii.isAlphabetic(l)) return @fromBackingInt(std.ascii.toUpper(l));
     }
     return if (isLetter(physical)) .unknown else physical;
 }
@@ -70,7 +70,7 @@ pub fn typedByKeysym(sym: u32) ?u21 {
 }
 
 fn isLetter(key: keys.Key) bool {
-    const value = @intFromEnum(key);
+    const value = @backingInt(key);
     return value >= 'A' and value <= 'Z';
 }
 

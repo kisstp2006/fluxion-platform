@@ -33,9 +33,9 @@ pub const Support = struct {
 
 /// What this build can hand over at all. A phone and a page have no paths to
 /// hand over; a `content://` URI from Android's file dialog is `openUrl`'s.
-pub const support: Support = if (platform.is_web or builtin.abi.isAndroid())
+pub const support: Support = if (platform.is_web or builtin.target.abi.isAndroid())
     .{ .open_path = false, .show_in_folder = false, .open_url = true }
-else switch (builtin.os.tag) {
+else switch (builtin.target.os.tag) {
     .windows, .macos, .linux, .freebsd, .openbsd, .netbsd, .dragonfly => .{ .open_path = true, .show_in_folder = true, .open_url = true },
     else => .{ .open_path = false, .show_in_folder = false, .open_url = false },
 };
@@ -55,24 +55,24 @@ pub const Error = error{
 pub fn openPath(gpa: Allocator, io: std.Io, path: []const u8) Error!void {
     if (comptime !support.open_path) return error.Unsupported;
     try exists(io, path);
-    if (comptime builtin.os.tag == .windows) return windows.open(gpa, path);
+    if (comptime builtin.target.os.tag == .windows) return windows.open(gpa, path);
     const whole = try absolute(gpa, io, path);
     defer gpa.free(whole);
-    return ended(try unix.run(if (builtin.os.tag == .macos) "open" else "xdg-open", &.{whole}));
+    return ended(try unix.run(if (builtin.target.os.tag == .macos) "open" else "xdg-open", &.{whole}));
 }
 
 /// Open the folder `path` is in, with it selected where the file manager can.
 pub fn showInFolder(gpa: Allocator, io: std.Io, path: []const u8) Error!void {
     if (comptime !support.show_in_folder) return error.Unsupported;
     try exists(io, path);
-    if (comptime builtin.os.tag == .windows) return windows.show(gpa, path);
+    if (comptime builtin.target.os.tag == .windows) return windows.show(gpa, path);
     const whole = try absolute(gpa, io, path);
     defer gpa.free(whole);
-    if (comptime builtin.os.tag == .macos) return ended(try unix.run("open", &.{ "-R", whole }));
+    if (comptime builtin.target.os.tag == .macos) return ended(try unix.run("open", &.{ "-R", whole }));
     const uri = try portal.fileUri(gpa, whole);
     defer gpa.free(uri);
     if (unix.fileManagerShow(uri)) return;
-    return ended(try unix.run("xdg-open", &.{std.fs.path.dirnamePosix(whole) orelse whole}));
+    return ended(try unix.run("xdg-open", &.{std.Io.Dir.path.dirnamePosix(whole) orelse whole}));
 }
 
 /// A web address - or any URI something on the system opens - in the user's
@@ -84,13 +84,13 @@ pub fn openUrl(gpa: Allocator, io: std.Io, url: []const u8) Error!void {
         if (web.js.openUrl(url.ptr, @intCast(url.len)) == 0) return error.Refused;
         return;
     }
-    if (comptime builtin.abi.isAndroid()) return switch (try android.viewUri(gpa, url)) {
+    if (comptime builtin.target.abi.isAndroid()) return switch (try android.viewUri(gpa, url)) {
         .done => {},
         .no_handler => error.NoHandler,
         .unavailable => error.Refused,
     };
-    if (comptime builtin.os.tag == .windows) return windows.open(gpa, url);
-    if (comptime builtin.os.tag == .macos) return ended(try unix.run("open", &.{url}));
+    if (comptime builtin.target.os.tag == .windows) return windows.open(gpa, url);
+    if (comptime builtin.target.os.tag == .macos) return ended(try unix.run("open", &.{url}));
     if (unix.portalOpen(url)) return;
     return ended(try unix.run("xdg-open", &.{url}));
 }
@@ -103,13 +103,13 @@ fn exists(io: std.Io, path: []const u8) Error!void {
 }
 
 fn absolute(gpa: Allocator, io: std.Io, path: []const u8) Error![]u8 {
-    if (std.fs.path.isAbsolute(path)) return std.fs.path.resolve(gpa, &.{path});
+    if (std.Io.Dir.path.isAbsolute(path)) return std.Io.Dir.path.resolveAlloc(gpa, &.{path});
     const here = std.process.currentPathAlloc(io, gpa) catch |err| return switch (err) {
         error.OutOfMemory => error.OutOfMemory,
         else => error.Refused,
     };
     defer gpa.free(here);
-    return std.fs.path.resolve(gpa, &.{ here, path });
+    return std.Io.Dir.path.resolveAlloc(gpa, &.{ here, path });
 }
 
 fn ended(outcome: unix.Outcome) Error!void {

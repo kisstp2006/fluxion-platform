@@ -36,9 +36,9 @@ const Allocator = std.mem.Allocator;
 const dyn = @import("fluxion_dyn");
 
 /// Whether this build has a trash to move things to.
-pub const available = switch (builtin.os.tag) {
+pub const available = switch (builtin.target.os.tag) {
     .windows => true,
-    .linux => !builtin.abi.isAndroid(),
+    .linux => !builtin.target.abi.isAndroid(),
     else => false,
 };
 
@@ -65,7 +65,7 @@ pub fn move(gpa: Allocator, io: std.Io, path: []const u8) Error!void {
         error.FileNotFound => error.FileNotFound,
         else => error.Refused,
     };
-    switch (builtin.os.tag) {
+    switch (builtin.target.os.tag) {
         .windows => return windows.move(gpa, path),
         .linux => {
             const whole = try absolute(gpa, io, path);
@@ -79,13 +79,13 @@ pub fn move(gpa: Allocator, io: std.Io, path: []const u8) Error!void {
 }
 
 fn absolute(gpa: Allocator, io: std.Io, path: []const u8) Error![]u8 {
-    if (std.fs.path.isAbsolute(path)) return std.fs.path.resolve(gpa, &.{path});
+    if (std.Io.Dir.path.isAbsolute(path)) return std.Io.Dir.path.resolveAlloc(gpa, &.{path});
     const here = std.process.currentPathAlloc(io, gpa) catch |err| return switch (err) {
         error.OutOfMemory => error.OutOfMemory,
         else => error.Refused,
     };
     defer gpa.free(here);
-    return std.fs.path.resolve(gpa, &.{ here, path });
+    return std.Io.Dir.path.resolveAlloc(gpa, &.{ here, path });
 }
 
 // -------------------------------------------------------------------------
@@ -196,11 +196,11 @@ const linux = struct {
     fn homeTrash(gpa: Allocator) Error![]u8 {
         if (getenv("XDG_DATA_HOME")) |raw| {
             const data = std.mem.span(raw);
-            if (std.fs.path.isAbsolute(data)) return std.fs.path.join(gpa, &.{ data, "Trash" });
+            if (std.Io.Dir.path.isAbsolute(data)) return std.Io.Dir.path.join(gpa, &.{ data, "Trash" });
         }
         const home = std.mem.span(getenv("HOME") orelse return error.Unsupported);
         if (home.len == 0) return error.Unsupported;
-        return std.fs.path.join(gpa, &.{ home, ".local", "share", "Trash" });
+        return std.Io.Dir.path.join(gpa, &.{ home, ".local", "share", "Trash" });
     }
 
     /// The local time, as the spec wants the deletion date said.
@@ -247,15 +247,15 @@ pub const freedesktop = struct {
 
         const info = try infoText(gpa, path, when);
         defer gpa.free(info);
-        const name = std.fs.path.basename(path);
+        const name = std.Io.Dir.path.basename(path);
         var number: usize = 1;
         while (number <= most_of_one_name) : (number += 1) {
-            const kept = if (number == 1) try gpa.dupe(u8, name) else try std.fmt.allocPrint(gpa, "{s}.{d}", .{ name, number });
+            const kept = if (number == 1) try gpa.dupe(u8, name) else try gpa.print("{s}.{d}", .{ name, number });
             defer gpa.free(kept);
-            const files = try std.fs.path.join(gpa, &.{ "files", kept });
+            const files = try std.Io.Dir.path.join(gpa, &.{ "files", kept });
             defer gpa.free(files);
             if (top.access(io, files, .{})) |_| continue else |_| {}
-            const record = try std.fmt.allocPrint(gpa, "info{c}{s}.trashinfo", .{ std.fs.path.sep, kept });
+            const record = try gpa.print("info{c}{s}.trashinfo", .{ std.Io.Dir.path.sep, kept });
             defer gpa.free(record);
             // The claim: made only if no other program made it first.
             top.writeFile(io, .{ .sub_path = record, .data = info, .flags = .{ .exclusive = true } }) catch |err| switch (err) {
@@ -291,7 +291,7 @@ pub const freedesktop = struct {
 
     /// RFC 2396's unreserved characters, and the slash between a path's parts.
     fn unreserved(byte: u8) bool {
-        return std.ascii.isAlphanumeric(byte) or std.mem.indexOfScalar(u8, "-_.!~*'()/", byte) != null;
+        return std.ascii.isAlphanumeric(byte) or std.mem.findScalar(u8, "-_.!~*'()/", byte) != null;
     }
 };
 
@@ -302,9 +302,9 @@ pub const freedesktop = struct {
 const stamp: Stamp = .{ .year = 2026, .month = 9, .day = 15, .hour = 9, .minute = 5, .second = 7 };
 
 fn scratch(tmp: *testing.TmpDir, buffer: []u8, inside: []const u8) ![]const u8 {
-    var here: [std.fs.max_path_bytes]u8 = undefined;
+    var here: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const len = try tmp.dir.realPath(testing.io, &here);
-    return std.fmt.bufPrint(buffer, "{s}{c}{s}", .{ here[0..len], std.fs.path.sep, inside });
+    return std.mem.print(buffer, "{s}{c}{s}", .{ here[0..len], std.Io.Dir.path.sep, inside });
 }
 
 test "a file moved to a trash is in its files, with an info file saying where it was and when" {
@@ -315,7 +315,7 @@ test "a file moved to a trash is in its files, with an info file saying where it
 
     var from: [512]u8 = undefined;
     var trash: [512]u8 = undefined;
-    const path = try scratch(&tmp, &from, "game" ++ std.fs.path.sep_str ++ "art" ++ std.fs.path.sep_str ++ "old hero.png");
+    const path = try scratch(&tmp, &from, "game" ++ std.Io.Dir.path.sep_str ++ "art" ++ std.Io.Dir.path.sep_str ++ "old hero.png");
     try freedesktop.move(testing.allocator, testing.io, path, try scratch(&tmp, &trash, "Trash"), stamp);
 
     try testing.expectError(error.FileNotFound, tmp.dir.access(testing.io, "game/art/old hero.png", .{}));
@@ -324,7 +324,7 @@ test "a file moved to a trash is in its files, with an info file saying where it
     var info: [1024]u8 = undefined;
     const said = try tmp.dir.readFile(testing.io, "Trash/info/old hero.png.trashinfo", &info);
     try testing.expect(std.mem.startsWith(u8, said, "[Trash Info]\nPath="));
-    try testing.expect(std.mem.indexOf(u8, said, "old%20hero.png\n") != null);
+    try testing.expect(std.mem.find(u8, said, "old%20hero.png\n") != null);
     try testing.expect(std.mem.endsWith(u8, said, "\nDeletionDate=2026-09-15T09:05:07\n"));
 }
 
@@ -336,11 +336,11 @@ test "a second file of the same name takes the next free one, and a folder goes 
     for ([_][]const u8{ "one", "two" }) |folder| {
         var note: [64]u8 = undefined;
         try tmp.dir.createDirPath(testing.io, folder);
-        try tmp.dir.writeFile(testing.io, .{ .sub_path = try std.fmt.bufPrint(&note, "{s}/notes.md", .{folder}), .data = folder });
+        try tmp.dir.writeFile(testing.io, .{ .sub_path = try std.mem.print(&note, "{s}/notes.md", .{folder}), .data = folder });
     }
     var from: [512]u8 = undefined;
-    try freedesktop.move(testing.allocator, testing.io, try scratch(&tmp, &from, "one" ++ std.fs.path.sep_str ++ "notes.md"), bin, stamp);
-    try freedesktop.move(testing.allocator, testing.io, try scratch(&tmp, &from, "two" ++ std.fs.path.sep_str ++ "notes.md"), bin, stamp);
+    try freedesktop.move(testing.allocator, testing.io, try scratch(&tmp, &from, "one" ++ std.Io.Dir.path.sep_str ++ "notes.md"), bin, stamp);
+    try freedesktop.move(testing.allocator, testing.io, try scratch(&tmp, &from, "two" ++ std.Io.Dir.path.sep_str ++ "notes.md"), bin, stamp);
     var kept: [16]u8 = undefined;
     try testing.expectEqualStrings("one", try tmp.dir.readFile(testing.io, "Trash/files/notes.md", &kept));
     try testing.expectEqualStrings("two", try tmp.dir.readFile(testing.io, "Trash/files/notes.md.2", &kept));

@@ -33,6 +33,7 @@
 //! attached, so that is what the table maps.
 
 const std = @import("std");
+const fx_meta = @import("../fx_meta.zig");
 const builtin = @import("builtin");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
@@ -66,7 +67,7 @@ const insets_mod = @import("../insets.zig");
 const Error = platform.Error;
 
 /// Where any of this can run.
-pub const is_android = builtin.abi.isAndroid();
+pub const is_android = builtin.target.abi.isAndroid();
 
 const c = struct {
     extern "c" fn pipe(fds: *[2]c_int) c_int;
@@ -345,7 +346,7 @@ pub const Glue = struct {
     ack_pipe: [2]c_int = .{ -1, -1 },
 
     pub fn writeCmd(self: *Glue, cmd: Cmd) void {
-        const byte = [_]u8{@intFromEnum(cmd)};
+        const byte = [_]u8{@backingInt(cmd)};
         _ = c.write(self.cmd_pipe[1], &byte, 1);
     }
 
@@ -757,7 +758,7 @@ const Impl = struct {
     dialog_window: event.WindowId = .none,
     /// The last answer's URIs, beside the names it gave: what `chosenFile`
     /// reads. Kept until the next answer.
-    chosen: std.ArrayListUnmanaged([]u8) = .empty,
+    chosen: std.ArrayList([]u8) = .empty,
     /// The last answer's names, kept until the next pump.
     answers: std.heap.ArenaAllocator,
     /// Nothing composes here: a `NativeActivity` has no `InputConnection`, so
@@ -773,10 +774,10 @@ const Impl = struct {
     /// the bar's changes are `.text_edited` then, and keys before.
     bar_field: bool = false,
     /// What the bar holds, as last heard or set.
-    bar_text: std.ArrayListUnmanaged(u8) = .empty,
+    bar_text: std.ArrayList(u8) = .empty,
     /// What `editedText` answers, until the next pump.
     edited: text_mod.Edited = .{},
-    edited_text: std.ArrayListUnmanaged(u8) = .empty,
+    edited_text: std.ArrayList(u8) = .empty,
 };
 
 const Native = struct {
@@ -1260,7 +1261,7 @@ fn pressKey(self: *Impl, id: event.WindowId, key: keys.Key) void {
         .window = id,
         .key = key,
         .virtual = key,
-        .scancode = @enumFromInt(0),
+        .scancode = @fromBackingInt(0),
         .action = action,
         .mods = .none,
     } });
@@ -1302,7 +1303,7 @@ fn setClipboardText(impl: backend.Impl, text: []const u8) Error!void {
     if (!try self.clipboard.setText(env, self.gpa, text)) return error.Unavailable;
 }
 
-fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn clipboardText(impl: backend.Impl, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     const self = cast(impl);
     const env = clipboardEnv(self) orelse return error.Unavailable;
     const activity = liveActivity() orelse return error.Unavailable;
@@ -1339,7 +1340,7 @@ fn showFileDialog(impl: backend.Impl, gpa: Allocator, request: backend.DialogReq
 }
 
 /// Through the URI kept beside the name: `path` is only a display name.
-fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = path;
     const self = cast(impl);
     if (index >= self.chosen.items.len) return error.Unavailable;
@@ -1357,7 +1358,7 @@ fn answerDialog(self: *Impl) Error!void {
     const answer: *android_dialog.Answer = @ptrFromInt(raw);
     defer answer.destroy();
     const open_id = self.dialog_open orelse return;
-    if (answer.id != @intFromEnum(open_id)) return;
+    if (answer.id != @backingInt(open_id)) return;
     self.dialog_open = null;
 
     for (self.chosen.items) |uri| self.gpa.free(uri);
@@ -1431,8 +1432,8 @@ fn pollGamepads(impl: backend.Impl, devices: *[gamepad.max_devices]gamepad.Devic
 /// a program cannot ask for is not one worth listing.
 fn enumerateMonitors(
     impl: backend.Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
 ) Error!void {
     _ = modes;
@@ -1686,7 +1687,7 @@ fn drainCommands(self: *Impl) Error!void {
         var byte: [1]u8 = undefined;
         if (c.read(read_fd, &byte, 1) != 1) return;
 
-        try handleCommand(self, @enumFromInt(byte[0]));
+        try handleCommand(self, @fromBackingInt(byte[0]));
     }
 }
 
@@ -1869,7 +1870,7 @@ fn translate(self: *Impl, input_event: *AInputEvent, id: event.WindowId) bool {
                 .window = id,
                 .key = physical,
                 .virtual = virtual_key.fromTyped(physical, baseChar(self, action, code)),
-                .scancode = @enumFromInt(@as(u32, @bitCast(a.AKeyEvent_getScanCode(input_event)))),
+                .scancode = @fromBackingInt(@as(u32, @bitCast(a.AKeyEvent_getScanCode(input_event)))),
                 .action = if (action == key_action_down) .press else .release,
                 .mods = modsFromMeta(meta),
             } });
@@ -2093,7 +2094,7 @@ pub fn keyFromAndroid(code: i32) keys.Key {
 test "the callback struct is sixteen pointers, in the order the system writes" {
     // A field out of place here calls the wrong function with the wrong
     // arguments, and there is no error for that.
-    const fields = @typeInfo(ANativeActivityCallbacks).@"struct".fields;
+    const fields = fx_meta.structFields(@typeInfo(ANativeActivityCallbacks).@"struct");
     try testing.expectEqual(@as(usize, 16), fields.len);
     try testing.expectEqual(16 * @sizeOf(usize), @sizeOf(ANativeActivityCallbacks));
 
@@ -2113,7 +2114,7 @@ test "the callback struct is sixteen pointers, in the order the system writes" {
 }
 
 test "the activity struct is laid out the way the system fills it" {
-    const fields = @typeInfo(ANativeActivity).@"struct".fields;
+    const fields = fx_meta.structFields(@typeInfo(ANativeActivity).@"struct");
     try testing.expectEqual(@as(usize, 10), fields.len);
 
     // `callbacks` first, because that is the pointer the system writes through
@@ -2128,7 +2129,7 @@ test "the activity struct is laid out the way the system fills it" {
 test "every callback is filled in" {
     // A null one is a lifecycle change the program never hears about, and the
     // system does not warn.
-    inline for (@typeInfo(ANativeActivityCallbacks).@"struct".fields) |field| {
+    inline for (fx_meta.structFields(@typeInfo(ANativeActivityCallbacks).@"struct")) |field| {
         try testing.expect(@field(callbacks, field.name) != null);
     }
 }
@@ -2202,13 +2203,13 @@ test "a lifecycle callback writes one command down the pipe" {
 
     var byte: [1]u8 = undefined;
     try testing.expectEqual(@as(isize, 1), c.read(fds[0], &byte, 1));
-    try testing.expectEqual(Cmd.start, @as(Cmd, @enumFromInt(byte[0])));
+    try testing.expectEqual(Cmd.start, @as(Cmd, @fromBackingInt(byte[0])));
     try testing.expectEqual(@as(isize, 1), c.read(fds[0], &byte, 1));
-    try testing.expectEqual(Cmd.focus_gained, @as(Cmd, @enumFromInt(byte[0])));
+    try testing.expectEqual(Cmd.focus_gained, @as(Cmd, @fromBackingInt(byte[0])));
     try testing.expectEqual(@as(isize, 1), c.read(fds[0], &byte, 1));
-    try testing.expectEqual(Cmd.focus_lost, @as(Cmd, @enumFromInt(byte[0])));
+    try testing.expectEqual(Cmd.focus_lost, @as(Cmd, @fromBackingInt(byte[0])));
     try testing.expectEqual(@as(isize, 1), c.read(fds[0], &byte, 1));
-    try testing.expectEqual(Cmd.low_memory, @as(Cmd, @enumFromInt(byte[0])));
+    try testing.expectEqual(Cmd.low_memory, @as(Cmd, @fromBackingInt(byte[0])));
 }
 
 test "opening off Android says so rather than failing to build" {

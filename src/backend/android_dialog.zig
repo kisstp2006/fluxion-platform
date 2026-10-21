@@ -104,7 +104,7 @@ pub const Backend = struct {
         }
 
         const args = [_]JValue{
-            .{ .i = @bitCast(@intFromEnum(request.id)) },
+            .{ .i = @bitCast(@backingInt(request.id)) },
             .{ .z = @intFromBool(request.folder) },
             .{ .z = @intFromBool(request.multiple) },
             .{ .l = extensions },
@@ -115,7 +115,7 @@ pub const Backend = struct {
 
     /// The bytes behind one chosen URI, through the descriptor `openChosen`
     /// hands back.
-    pub fn read(self: *const Backend, env: jni.JniEnv, activity: jni.JObject, uri: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+    pub fn read(self: *const Backend, env: jni.JniEnv, activity: jni.JObject, uri: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
         const fd = opened: {
             const frame = Frame.enter(env) orelse return error.Unavailable;
             defer frame.leave();
@@ -204,7 +204,7 @@ fn strings(env: jni.JniEnv, array: jni.JObject) error{ OutOfMemory, Unavailable 
         defer delete_local(env, string);
         const units = chars(env, string, null) orelse return error.Unavailable;
         defer release(env, string, units);
-        var utf8: std.ArrayListUnmanaged(u8) = .empty;
+        var utf8: std.ArrayList(u8) = .empty;
         errdefer utf8.deinit(heap);
         try clipboard.appendUtf16(heap, &utf8, units[0..@intCast(@max(0, string_length(env, string)))]);
         out[filled] = try utf8.toOwnedSlice(heap);
@@ -216,7 +216,7 @@ fn strings(env: jni.JniEnv, array: jni.JObject) error{ OutOfMemory, Unavailable 
 /// UTF-8, which spells a character above U+FFFF differently.
 pub fn newString(env: jni.JniEnv, text: []const u8) Error!jni.JObject {
     const new_string = env.*.NewString orelse return error.Unavailable;
-    var units: std.ArrayListUnmanaged(u16) = .empty;
+    var units: std.ArrayList(u16) = .empty;
     defer units.deinit(heap);
     try units.resize(heap, clipboard.utf16Len(text, .lf));
     clipboard.toUtf16(text, .lf, units.items);
@@ -263,9 +263,9 @@ test "a dialog that never found its activity's methods is not ready" {
 
 test "every method either side calls is declared, as called, in the Java" {
     const java = @embedFile("android/FluxionActivity.java");
-    try testing.expect(std.mem.indexOf(u8, java, "private static native void answered(int id, String[] names, String[] uris)") != null);
+    try testing.expect(std.mem.find(u8, java, "private static native void answered(int id, String[] names, String[] uris)") != null);
     try testing.expectEqualStrings("(I[Ljava/lang/String;[Ljava/lang/String;)V", answered_signature);
-    try testing.expect(std.mem.indexOf(u8, java, "public void openDocuments(int id, boolean folder, boolean multiple, String[] extensions)") != null);
-    try testing.expect(std.mem.indexOf(u8, java, "public int openChosen(String uri)") != null);
-    try testing.expect(std.mem.indexOf(u8, java, "package dev.fluxion.platform;") != null);
+    try testing.expect(std.mem.find(u8, java, "public void openDocuments(int id, boolean folder, boolean multiple, String[] extensions)") != null);
+    try testing.expect(std.mem.find(u8, java, "public int openChosen(String uri)") != null);
+    try testing.expect(std.mem.find(u8, java, "package dev.fluxion.platform;") != null);
 }

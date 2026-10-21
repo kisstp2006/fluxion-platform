@@ -27,6 +27,7 @@
 //! to accelerate.
 
 const std = @import("std");
+const fx_meta = @import("fx_meta.zig");
 const testing = std.testing;
 
 /// Where the pointer may go, and whether it can be seen.
@@ -184,8 +185,8 @@ test "the modes say what they do" {
 
 test "two modes hide and confine, and the one for a camera is the one with no position" {
     var both: usize = 0;
-    inline for (@typeInfo(Mode).@"enum".fields) |field| {
-        const mode: Mode = @enumFromInt(field.value);
+    inline for (fx_meta.enumFields(@typeInfo(Mode).@"enum")) |field| {
+        const mode: Mode = @fromBackingInt(field.value);
         if (mode.hides() and mode.confines()) both += 1;
     }
     try testing.expectEqual(@as(usize, 2), both);

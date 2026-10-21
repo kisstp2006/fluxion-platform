@@ -163,8 +163,8 @@ fn nativeHandle(impl: backend.Impl, native: backend.NativeWindow) usize {
 /// empty list and can say so.
 fn enumerateMonitors(
     impl: backend.Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
 ) Error!void {
     _ = .{ impl, list, modes, gpa };
@@ -212,7 +212,7 @@ fn setClipboardText(impl: backend.Impl, utf8: []const u8) Error!void {
     return error.Unavailable;
 }
 
-fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn clipboardText(impl: backend.Impl, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = .{ impl, out, gpa };
     return error.Unavailable;
 }
@@ -227,7 +227,7 @@ fn showFileDialog(impl: backend.Impl, gpa: Allocator, request: backend.DialogReq
     return error.Unavailable;
 }
 
-fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = .{ impl, index, path, out, gpa };
     return error.Unavailable;
 }
@@ -397,7 +397,7 @@ test "it opens, and then refuses to make a window" {
     try testing.expectError(error.Unavailable, vtable.createWindow(
         impl,
         testing.allocator,
-        @enumFromInt(1),
+        @fromBackingInt(1),
         .{
             .title = "nothing",
             .width = 640,
@@ -427,7 +427,7 @@ test "there is no clipboard, and every call says so" {
     const impl = try open(testing.allocator);
     defer vtable.deinit(impl, testing.allocator);
 
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     defer out.deinit(testing.allocator);
     try testing.expectError(error.Unavailable, vtable.setClipboardText(impl, "text"));
     try testing.expectError(error.Unavailable, vtable.clipboardText(impl, &out, testing.allocator));

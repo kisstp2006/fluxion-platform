@@ -231,14 +231,14 @@ test {
     _ = @import("backend/dbus.zig");
     _ = @import("backend/portal.zig");
 
-    const os = @import("builtin").os.tag;
+    const os = @import("builtin").target.os.tag;
     if (os == .windows) {
         _ = @import("backend/win32.zig");
         _ = @import("backend/win32_dialog.zig");
         _ = @import("backend/xinput.zig");
         _ = @import("backend/wgl.zig");
     }
-    if (@import("builtin").abi.isAndroid()) _ = @import("backend/android.zig");
+    if (@import("builtin").target.abi.isAndroid()) _ = @import("backend/android.zig");
     // Not only on Android: this one is arithmetic over Android's key codes and
     // axis numbers, with nothing from the NDK in it, so it can be checked on
     // whichever machine the tests are actually run on.
@@ -261,7 +261,7 @@ test {
     // The protocol ABI tests inside these run wherever the backends do, which
     // is every target that has a windowing system to reach.
     if (os == .linux or os == .freebsd or os == .netbsd or os == .openbsd) {
-        if (!@import("builtin").abi.isAndroid()) {
+        if (!@import("builtin").target.abi.isAndroid()) {
             _ = @import("backend/x11.zig");
             _ = @import("backend/wayland.zig");
             _ = @import("backend/linux_dialog.zig");

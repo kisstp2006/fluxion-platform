@@ -278,8 +278,8 @@ pub const Vtable = struct {
     /// all the modes first and the context fixes up the slices after.
     enumerateMonitors: *const fn (
         impl: Impl,
-        list: *std.ArrayListUnmanaged(monitor.Monitor),
-        modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+        list: *std.ArrayList(monitor.Monitor),
+        modes: *std.ArrayList(monitor.VideoMode),
         gpa: Allocator,
     ) Error!void,
 
@@ -390,7 +390,7 @@ pub const Vtable = struct {
     /// broken bytes are the context's to tidy, once for every backend.
     clipboardText: *const fn (
         impl: Impl,
-        out: *std.ArrayListUnmanaged(u8),
+        out: *std.ArrayList(u8),
         gpa: Allocator,
     ) Error!void,
 
@@ -410,7 +410,7 @@ pub const Vtable = struct {
         impl: Impl,
         index: usize,
         path: []const u8,
-        out: *std.ArrayListUnmanaged(u8),
+        out: *std.ArrayList(u8),
         gpa: Allocator,
     ) Error!void,
 
@@ -436,7 +436,7 @@ fn noProgramIcon(impl: Impl) bool {
 /// what `DropEvent` promises.
 pub const Queue = struct {
     gpa: Allocator,
-    items: std.ArrayListUnmanaged(event.Event) = .empty,
+    items: std.ArrayList(event.Event) = .empty,
     read: usize = 0,
 
     pub fn init(gpa: Allocator) Queue {
@@ -503,7 +503,7 @@ pub const Clicks = struct {
 /// a program's own `maximize` at once, and a Wayland roundtrip runs listeners.
 /// Not a drop or a dialog's answer, whose paths would not live that long.
 pub const Later = struct {
-    items: std.ArrayListUnmanaged(event.Event) = .empty,
+    items: std.ArrayList(event.Event) = .empty,
 
     pub const max = 256;
 
@@ -534,7 +534,7 @@ const testing = std.testing;
 
 test "a second press of one button, soon and near, is a double click, and a third starts again" {
     var clicks: Clicks = .{};
-    const id: event.WindowId = @enumFromInt(1);
+    const id: event.WindowId = @fromBackingInt(1);
     try testing.expect(!clicks.press(id, .left, 10, 10, 1000, 400, 5));
     try testing.expect(clicks.press(id, .left, 13, 12, 1300, 400, 5));
     try testing.expect(!clicks.press(id, .left, 13, 12, 1400, 400, 5));
@@ -544,7 +544,7 @@ test "a second press of one button, soon and near, is a double click, and a thir
     try testing.expect(!clicks.press(id, .left, 0, 0, 5401, 400, 5));
     try testing.expect(!clicks.press(id, .right, 0, 0, 5500, 400, 5));
     try testing.expect(!clicks.press(id, .right, 6, 0, 5600, 400, 5));
-    try testing.expect(!clicks.press(@enumFromInt(2), .right, 6, 0, 5700, 400, 5));
+    try testing.expect(!clicks.press(@fromBackingInt(2), .right, 6, 0, 5700, 400, 5));
 
     try testing.expect(!clicks.press(id, .left, 0, 0, std.math.maxInt(u32) - 100, 400, 5));
     try testing.expect(clicks.press(id, .left, 0, 0, 100, 400, 5));
@@ -552,7 +552,7 @@ test "a second press of one button, soon and near, is a double click, and a thir
 
 test "a pair timed from the first release allows a slow first press" {
     var clicks: Clicks = .{};
-    const id: event.WindowId = @enumFromInt(1);
+    const id: event.WindowId = @fromBackingInt(1);
     try testing.expect(!clicks.press(id, .left, 0, 0, 1000, 300, 100));
     clicks.release(.left, 1250);
     try testing.expect(clicks.press(id, .left, 40, 0, 1500, 300, 100));
@@ -567,7 +567,7 @@ test "what happened between pumps waits for the next one, paths aside" {
     defer later.deinit(testing.allocator);
     var queue: Queue = .init(testing.allocator);
     defer queue.deinit();
-    const id: event.WindowId = @enumFromInt(1);
+    const id: event.WindowId = @fromBackingInt(1);
 
     later.keep(testing.allocator, .{ .maximize = .{ .window = id, .value = true } });
     later.keep(testing.allocator, .{ .drop = .{ .window = id, .paths = &.{"gone.png"} } });
@@ -590,8 +590,8 @@ test "a queue hands events back in the order they arrived" {
     try testing.expect(!queue.pending());
     try testing.expectEqual(@as(?event.Event, null), queue.next());
 
-    const first: event.WindowId = @enumFromInt(1);
-    const second: event.WindowId = @enumFromInt(2);
+    const first: event.WindowId = @fromBackingInt(1);
+    const second: event.WindowId = @fromBackingInt(2);
     try queue.push(.{ .close = first });
     try queue.push(.{ .refresh = second });
 
@@ -632,12 +632,12 @@ test "a half-read queue keeps the rest" {
     var queue: Queue = .init(testing.allocator);
     defer queue.deinit();
 
-    for (0..4) |i| try queue.push(.{ .close = @enumFromInt(@as(u32, @intCast(i + 1))) });
+    for (0..4) |i| try queue.push(.{ .close = @fromBackingInt(@as(u32, @intCast(i + 1))) });
 
-    try testing.expectEqual(@as(u32, 1), @intFromEnum(queue.next().?.window()));
-    try testing.expectEqual(@as(u32, 2), @intFromEnum(queue.next().?.window()));
+    try testing.expectEqual(@as(u32, 1), @backingInt(queue.next().?.window()));
+    try testing.expectEqual(@as(u32, 2), @backingInt(queue.next().?.window()));
     try testing.expect(queue.pending());
-    try testing.expectEqual(@as(u32, 3), @intFromEnum(queue.next().?.window()));
-    try testing.expectEqual(@as(u32, 4), @intFromEnum(queue.next().?.window()));
+    try testing.expectEqual(@as(u32, 3), @backingInt(queue.next().?.window()));
+    try testing.expectEqual(@as(u32, 4), @backingInt(queue.next().?.window()));
     try testing.expect(!queue.pending());
 }

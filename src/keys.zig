@@ -21,6 +21,7 @@
 //! still have different scancodes.
 
 const std = @import("std");
+const fx_meta = @import("fx_meta.zig");
 const testing = std.testing;
 
 /// A physical key, at its position on a US layout.
@@ -181,14 +182,14 @@ pub const Key = enum(i32) {
     /// Where this key sits in a `[Key.max + 1]bool`, or null for `unknown` and
     /// anything outside the range.
     pub fn index(self: Key) ?usize {
-        const value = @intFromEnum(self);
+        const value = @backingInt(self);
         if (value < 0 or value > max) return null;
         return @intCast(value);
     }
 
     pub fn format(self: Key, w: *std.Io.Writer) std.Io.Writer.Error!void {
         switch (self) {
-            _ => try w.print("Key({d})", .{@intFromEnum(self)}),
+            _ => try w.print("Key({d})", .{@backingInt(self)}),
             else => try w.writeAll(@tagName(self)),
         }
     }
@@ -203,7 +204,7 @@ pub const Scancode = enum(u32) {
     _,
 
     pub fn format(self: Scancode, w: *std.Io.Writer) std.Io.Writer.Error!void {
-        try w.print("scancode({d})", .{@intFromEnum(self)});
+        try w.print("scancode({d})", .{@backingInt(self)});
     }
 };
 
@@ -222,7 +223,7 @@ pub const MouseButton = enum(u8) {
     pub const max: usize = 7;
 
     pub fn index(self: MouseButton) ?usize {
-        const value = @intFromEnum(self);
+        const value = @backingInt(self);
         if (value > max) return null;
         return value;
     }
@@ -273,7 +274,7 @@ pub const Mods = packed struct(u8) {
 
     pub fn format(self: Mods, w: *std.Io.Writer) std.Io.Writer.Error!void {
         var first = true;
-        inline for (@typeInfo(Mods).@"struct".fields) |field| {
+        inline for (fx_meta.structFields(@typeInfo(Mods).@"struct")) |field| {
             if (field.type != bool) continue;
             if (@field(self, field.name)) {
                 if (!first) try w.writeAll("+");
@@ -290,16 +291,16 @@ pub const Mods = packed struct(u8) {
 // -------------------------------------------------------------------------
 
 test "the numbers are GLFW's, so a port is a change of spelling" {
-    try testing.expectEqual(@as(i32, 32), @intFromEnum(Key.space));
-    try testing.expectEqual(@as(i32, 65), @intFromEnum(Key.a));
-    try testing.expectEqual(@as(i32, 256), @intFromEnum(Key.escape));
-    try testing.expectEqual(@as(i32, 290), @intFromEnum(Key.f1));
-    try testing.expectEqual(@as(i32, 340), @intFromEnum(Key.left_shift));
-    try testing.expectEqual(@as(i32, -1), @intFromEnum(Key.unknown));
+    try testing.expectEqual(@as(i32, 32), @backingInt(Key.space));
+    try testing.expectEqual(@as(i32, 65), @backingInt(Key.a));
+    try testing.expectEqual(@as(i32, 256), @backingInt(Key.escape));
+    try testing.expectEqual(@as(i32, 290), @backingInt(Key.f1));
+    try testing.expectEqual(@as(i32, 340), @backingInt(Key.left_shift));
+    try testing.expectEqual(@as(i32, -1), @backingInt(Key.unknown));
 }
 
 test "a key with no name keeps its value" {
-    const odd: Key = @enumFromInt(200);
+    const odd: Key = @fromBackingInt(200);
     try testing.expect(!odd.named());
     try testing.expect(Key.a.named());
     // And it is still a distinct key, not flattened into `unknown`.
@@ -314,7 +315,7 @@ test "indices stay inside an array sized by max" {
 
     // `unknown` belongs in no array, and neither does anything past the end.
     try testing.expectEqual(@as(?usize, null), Key.unknown.index());
-    const far: Key = @enumFromInt(9000);
+    const far: Key = @fromBackingInt(9000);
     try testing.expectEqual(@as(?usize, null), far.index());
 }
 
@@ -339,20 +340,20 @@ test "modifiers print as a chord" {
     var buf: [64]u8 = undefined;
     try testing.expectEqualStrings(
         "shift+control",
-        try std.fmt.bufPrint(&buf, "{f}", .{Mods{ .shift = true, .control = true }}),
+        try std.mem.print(&buf, "{f}", .{Mods{ .shift = true, .control = true }}),
     );
     try testing.expectEqualStrings(
         "none",
-        try std.fmt.bufPrint(&buf, "{f}", .{Mods.none}),
+        try std.mem.print(&buf, "{f}", .{Mods.none}),
     );
 }
 
 test "a key prints as its name, or as its number when it has none" {
     var buf: [32]u8 = undefined;
-    try testing.expectEqualStrings("escape", try std.fmt.bufPrint(&buf, "{f}", .{Key.escape}));
+    try testing.expectEqualStrings("escape", try std.mem.print(&buf, "{f}", .{Key.escape}));
     try testing.expectEqualStrings(
         "Key(200)",
-        try std.fmt.bufPrint(&buf, "{f}", .{@as(Key, @enumFromInt(200))}),
+        try std.mem.print(&buf, "{f}", .{@as(Key, @fromBackingInt(200))}),
     );
 }
 
@@ -360,6 +361,6 @@ test "mouse buttons index an array too" {
     var down: [MouseButton.max + 1]bool = @splat(false);
     down[MouseButton.middle.index().?] = true;
     try testing.expect(down[2]);
-    const far: MouseButton = @enumFromInt(200);
+    const far: MouseButton = @fromBackingInt(200);
     try testing.expectEqual(@as(?usize, null), far.index());
 }

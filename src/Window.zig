@@ -614,7 +614,7 @@ test "a stale handle answers rather than crashing" {
 
     // An id that names nothing, which is what a handle to a destroyed window
     // is. Every accessor has to have an answer for it.
-    const stale: Window = .{ .ctx = &ctx, .id = @enumFromInt(999) };
+    const stale: Window = .{ .ctx = &ctx, .id = @fromBackingInt(999) };
 
     try testing.expect(!stale.alive());
     // True, because a loop written as `while (!win.shouldClose())` must end
@@ -665,6 +665,6 @@ test "a window is a resolver fluxion-dyn accepts" {
     // crashing - the same answer as for a name the driver has never heard of.
     var ctx = try Context.init(testing.allocator, .{ .select = .{ .only = .none } });
     defer ctx.deinit();
-    const stale: Window = .{ .ctx = &ctx, .id = @enumFromInt(7) };
+    const stale: Window = .{ .ctx = &ctx, .id = @fromBackingInt(7) };
     try testing.expectEqual(@as(?gl.Proc, null), stale.get("glClear"));
 }

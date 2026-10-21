@@ -66,7 +66,7 @@ pub fn run(program: []const u8, args: []const []const u8) std.mem.Allocator.Erro
     const arena = arena_state.allocator();
     const argv = try arena.allocSentinel(?[*:0]const u8, args.len + 1, null);
     argv[0] = path.ptr;
-    for (args, argv[1..]) |arg, *slot| slot.* = (try arena.dupeZ(u8, arg)).ptr;
+    for (args, argv[1..]) |arg, *slot| slot.* = (try arena.dupeSentinel(u8, arg, 0)).ptr;
 
     const pid = c.fork();
     if (pid < 0) return .refused;

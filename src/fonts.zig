@@ -40,7 +40,7 @@ pub const Face = struct {
     }
 };
 
-pub const available = switch (builtin.os.tag) {
+pub const available = switch (builtin.target.os.tag) {
     .windows, .macos, .linux, .freebsd, .openbsd, .netbsd, .dragonfly => true,
     .wasi => platform.is_web,
     else => false,
@@ -56,9 +56,9 @@ pub const Error = error{
 pub fn systemUi(gpa: Allocator, io: std.Io) Error!Face {
     if (comptime !available) return error.Unsupported;
     if (comptime platform.is_web) return firstThere(gpa, io, &web_files);
-    if (comptime builtin.os.tag == .windows) return windows.systemUi(gpa);
-    if (comptime builtin.abi.isAndroid()) return firstThere(gpa, io, &android_files);
-    if (comptime builtin.os.tag == .macos) return firstThere(gpa, io, &apple_files);
+    if (comptime builtin.target.os.tag == .windows) return windows.systemUi(gpa);
+    if (comptime builtin.target.abi.isAndroid()) return firstThere(gpa, io, &android_files);
+    if (comptime builtin.target.os.tag == .macos) return firstThere(gpa, io, &apple_files);
     if (fontconfig.match(gpa, "sans-serif")) |face| return face else |err| switch (err) {
         error.OutOfMemory => return error.OutOfMemory,
         else => return firstThere(gpa, io, &linux_files),
@@ -72,9 +72,9 @@ pub fn systemUi(gpa: Allocator, io: std.Io) Error!Face {
 pub fn systemMono(gpa: Allocator, io: std.Io) Error!Face {
     if (comptime !available) return error.Unsupported;
     if (comptime platform.is_web) return firstThere(gpa, io, &web_mono_files);
-    if (comptime builtin.os.tag == .windows) return windows.systemMono(gpa);
-    if (comptime builtin.abi.isAndroid()) return firstThere(gpa, io, &android_mono_files);
-    if (comptime builtin.os.tag == .macos) return firstThere(gpa, io, &apple_mono_files);
+    if (comptime builtin.target.os.tag == .windows) return windows.systemMono(gpa);
+    if (comptime builtin.target.abi.isAndroid()) return firstThere(gpa, io, &android_mono_files);
+    if (comptime builtin.target.os.tag == .macos) return firstThere(gpa, io, &apple_mono_files);
     if (fontconfig.match(gpa, "monospace")) |face| return face else |err| switch (err) {
         error.OutOfMemory => return error.OutOfMemory,
         else => return firstThere(gpa, io, &linux_mono_files),
@@ -89,7 +89,7 @@ pub fn systemMono(gpa: Allocator, io: std.Io) Error!Face {
 pub fn systemEmoji(gpa: Allocator, io: std.Io) Error![]Face {
     if (comptime !available) return error.Unsupported;
     if (comptime platform.is_web) return allThere(gpa, io, &web_emoji_files);
-    if (comptime builtin.os.tag == .windows) {
+    if (comptime builtin.target.os.tag == .windows) {
         const face = windows.byName(gpa, "Segoe UI Emoji") catch |err| switch (err) {
             error.NotFound, error.Unsupported => return gpa.alloc(Face, 0),
             else => return err,
@@ -99,12 +99,12 @@ pub fn systemEmoji(gpa: Allocator, io: std.Io) Error![]Face {
         list[0] = face;
         return list;
     }
-    if (comptime builtin.abi.isAndroid()) return allThere(gpa, io, &android_emoji_files);
-    if (comptime builtin.os.tag == .macos) return gpa.alloc(Face, 0);
+    if (comptime builtin.target.abi.isAndroid()) return allThere(gpa, io, &android_emoji_files);
+    if (comptime builtin.target.os.tag == .macos) return gpa.alloc(Face, 0);
     if (fontconfig.match(gpa, "emoji")) |face| {
         // Without an emoji font, fontconfig answers with whatever is nearest
         // - DejaVu Sans - and that is no answer.
-        if (std.ascii.indexOfIgnoreCase(std.fs.path.basename(face.path), "emoji") != null) {
+        if (std.ascii.findIgnoreCase(std.Io.Dir.path.basename(face.path), "emoji") != null) {
             errdefer face.deinit(gpa);
             const list = try gpa.alloc(Face, 1);
             list[0] = face;
@@ -363,7 +363,7 @@ const windows = struct {
     /// A file name is in the Windows fonts folder; a user's own font is listed with its whole path.
     fn fontFile(gpa: Allocator, file: []const u16) Error![]u8 {
         const named = try std.unicode.wtf16LeToWtf8Alloc(gpa, file);
-        if (std.fs.path.isAbsoluteWindows(named)) return named;
+        if (std.Io.Dir.path.isAbsoluteWindows(named)) return named;
         defer gpa.free(named);
         var kernel32 = dyn.openSystem("kernel32.dll") catch return error.Unsupported;
         defer kernel32.close();
@@ -373,7 +373,7 @@ const windows = struct {
         if (dir_len == 0 or dir_len >= windows_dir.len) return error.NotFound;
         const dir = try std.unicode.wtf16LeToWtf8Alloc(gpa, windows_dir[0..dir_len]);
         defer gpa.free(dir);
-        return std.fs.path.join(gpa, &.{ dir, "Fonts", named });
+        return std.Io.Dir.path.join(gpa, &.{ dir, "Fonts", named });
     }
 };
 
@@ -382,7 +382,7 @@ const windows = struct {
 /// collection of two, in file order.
 fn faceIndex(listed: []const u8, family: []const u8) ?u32 {
     var names = listed;
-    if (std.mem.lastIndexOf(u8, names, " (")) |open| {
+    if (std.mem.findLast(u8, names, " (")) |open| {
         if (std.mem.endsWith(u8, names, ")")) names = names[0..open];
     }
     var parts = std.mem.splitSequence(u8, names, " & ");
@@ -471,7 +471,7 @@ test "the Windows metrics are the size Windows says they are" {
 }
 
 test "the code font is a file that is there" {
-    if (!available or builtin.abi.isAndroid()) return error.SkipZigTest;
+    if (!available or builtin.target.abi.isAndroid()) return error.SkipZigTest;
     const face = systemMono(testing.allocator, testing.io) catch |err| switch (err) {
         error.NotFound => return error.SkipZigTest,
         else => return err,
@@ -481,16 +481,16 @@ test "the code font is a file that is there" {
 }
 
 test "the emoji fonts are files that are there" {
-    if (!available or builtin.abi.isAndroid()) return error.SkipZigTest;
+    if (!available or builtin.target.abi.isAndroid()) return error.SkipZigTest;
     const faces = try systemEmoji(testing.allocator, testing.io);
     defer freeAll(testing.allocator, faces);
     for (faces) |face| try std.Io.Dir.cwd().access(testing.io, face.path, .{});
     // Every Windows since 8.1 has Segoe UI Emoji.
-    if (builtin.os.tag == .windows) try testing.expect(faces.len == 1);
+    if (builtin.target.os.tag == .windows) try testing.expect(faces.len == 1);
 }
 
 test "the interface font is a file that is there" {
-    if (!available or builtin.abi.isAndroid()) return error.SkipZigTest;
+    if (!available or builtin.target.abi.isAndroid()) return error.SkipZigTest;
     const face = systemUi(testing.allocator, testing.io) catch |err| switch (err) {
         error.NotFound => return error.SkipZigTest,
         else => return err,

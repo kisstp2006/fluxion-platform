@@ -275,9 +275,9 @@ test "the polled state starts empty and follows the events" {
     // And the state is the same object the events feed, so applying one by
     // hand is what the pump would have done.
     ctx.state.apply(.{ .key = .{
-        .window = @enumFromInt(1),
+        .window = @fromBackingInt(1),
         .key = .w,
-        .scancode = @enumFromInt(0),
+        .scancode = @fromBackingInt(0),
         .action = .press,
         .mods = .{ .shift = true },
     } });
@@ -285,7 +285,7 @@ test "the polled state starts empty and follows the events" {
     try testing.expectEqual(keys.Mods{ .shift = true }, ctx.mods());
 
     // Losing focus lets go of it, which is the bug this exists to prevent.
-    ctx.state.apply(.{ .focus = .{ .window = @enumFromInt(1), .value = false } });
+    ctx.state.apply(.{ .focus = .{ .window = @fromBackingInt(1), .value = false } });
     try testing.expect(!ctx.key(.w));
 }
 
@@ -335,7 +335,7 @@ test "a stale window refuses every state call rather than crashing" {
     var ctx = try Context.init(testing.allocator, .{ .select = .{ .only = .none } });
     defer ctx.deinit();
 
-    const stale: Window = .{ .ctx = &ctx, .id = @enumFromInt(999) };
+    const stale: Window = .{ .ctx = &ctx, .id = @fromBackingInt(999) };
 
     try testing.expectError(error.Unavailable, stale.setPosition(0, 0));
     try testing.expectError(error.Unavailable, stale.setSize(1, 1));

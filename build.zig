@@ -168,23 +168,23 @@ fn addAndroidDex(b: *std.Build, source: std.Build.LazyPath) void {
     const platform_version = b.option([]const u8, "android-platform", "The SDK platform android-dex compiles against") orelse "android-35";
     const build_tools = b.option([]const u8, "android-build-tools", "The SDK build-tools version android-dex takes d8 from") orelse "36.0.0";
     const android_jar = b.pathJoin(&.{ sdk, "platforms", platform_version, "android.jar" });
-    const d8 = b.pathJoin(&.{ sdk, "build-tools", build_tools, if (@import("builtin").os.tag == .windows) "d8.bat" else "d8" });
+    const d8 = b.pathJoin(&.{ sdk, "build-tools", build_tools, if (@import("builtin").target.os.tag == .windows) "d8.bat" else "d8" });
 
     const javac = b.addSystemCommand(&.{ "javac", "--release", "11", "-classpath", android_jar, "-d" });
-    const classes = javac.addOutputDirectoryArg("classes");
-    javac.addFileArg(source);
+    const classes = javac.addOutputDirectoryArg2("classes", .{});
+    javac.addFileArg2(source, .{});
 
     // One class file, because the Java has lambdas and no inner classes: `d8`
     // takes files and not directories, and so knows this one by name.
     const dex = b.addSystemCommand(&.{ d8, "--release", "--min-api", "29", "--lib", android_jar, "--output" });
-    const out = dex.addOutputDirectoryArg("dex");
-    dex.addFileArg(classes.path(b, "dev/fluxion/platform/FluxionActivity.class"));
+    const out = dex.addOutputDirectoryArg2("dex", .{});
+    dex.addFileArg2(classes.path(b, "dev/fluxion/platform/FluxionActivity.class"), .{});
 
     step.dependOn(&b.addInstallFile(out.path(b, "classes.dex"), "android/classes.dex").step);
 }
 
 /// The library, built for a browser target.
-fn webModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode) *std.Build.Module {
+fn webModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize) *std.Build.Module {
     return b.createModule(.{
         .root_source_file = b.path("src/root.zig"),
         .target = target,

@@ -49,7 +49,7 @@ pub fn parseAddress(list: []const u8, buffer: []u8) ?Address {
         const rest = if (std.mem.startsWith(u8, address, "unix:")) address["unix:".len..] else continue;
         var pairs = std.mem.splitScalar(u8, rest, ',');
         while (pairs.next()) |pair| {
-            const equals = std.mem.indexOfScalar(u8, pair, '=') orelse continue;
+            const equals = std.mem.findScalar(u8, pair, '=') orelse continue;
             const key = pair[0..equals];
             const value = unescape(pair[equals + 1 ..], buffer) orelse continue;
             if (std.mem.eql(u8, key, "path")) return .{ .path = value };
@@ -80,7 +80,7 @@ fn unescape(value: []const u8, buffer: []u8) ?[]const u8 {
 /// credentials. The argument is the uid as a decimal string, hex-encoded.
 pub fn authLine(buffer: []u8, uid: u32) []const u8 {
     var decimal: [10]u8 = undefined;
-    const digits = std.fmt.bufPrint(&decimal, "{d}", .{uid}) catch unreachable;
+    const digits = std.mem.print(&decimal, "{d}", .{uid}) catch unreachable;
     var w: std.Io.Writer = .fixed(buffer);
     w.writeAll("AUTH EXTERNAL ") catch return "";
     for (digits) |digit| w.print("{x:0>2}", .{digit}) catch return "";
@@ -97,7 +97,7 @@ pub fn authLine(buffer: []u8, uid: u32) []const u8 {
 /// body has been written.
 pub const Writer = struct {
     gpa: Allocator,
-    bytes: std.ArrayListUnmanaged(u8) = .empty,
+    bytes: std.ArrayList(u8) = .empty,
     body_start: usize = 0,
 
     pub const Call = struct {
@@ -117,7 +117,7 @@ pub const Writer = struct {
 
     pub fn call(self: *Writer, serial: u32, what: Call) Allocator.Error!void {
         self.bytes.clearRetainingCapacity();
-        try self.bytes.appendSlice(self.gpa, &.{ 'l', @intFromEnum(Type.method_call), @intFromBool(what.no_reply), 1 });
+        try self.bytes.appendSlice(self.gpa, &.{ 'l', @backingInt(Type.method_call), @intFromBool(what.no_reply), 1 });
         try self.uint32(0);
         try self.uint32(serial);
 
@@ -128,7 +128,7 @@ pub const Writer = struct {
         if (what.destination) |destination| try self.field(.destination, "s", destination);
         if (what.signature.len > 0) {
             try self.pad(8);
-            try self.byte(@intFromEnum(Field.signature));
+            try self.byte(@backingInt(Field.signature));
             try self.signature("g");
             try self.signature(what.signature);
         }
@@ -139,7 +139,7 @@ pub const Writer = struct {
 
     fn field(self: *Writer, code: Field, kind: []const u8, value: []const u8) Allocator.Error!void {
         try self.pad(8);
-        try self.byte(@intFromEnum(code));
+        try self.byte(@backingInt(code));
         try self.signature(kind);
         try self.string(value);
     }
@@ -230,7 +230,7 @@ pub fn messageLength(bytes: []const u8) Error!?usize {
 /// The protocol's own ceiling on a message.
 const max_message = 128 * 1024 * 1024;
 
-fn endianOf(marker: u8) Error!std.builtin.Endian {
+fn endianOf(marker: u8) Error!std.lang.Endian {
     return switch (marker) {
         'l' => .little,
         'B' => .big,
@@ -256,7 +256,7 @@ pub const Header = struct {
 pub fn parse(message: []const u8) Error!Header {
     var r: Reader = .{ .bytes = message, .endian = try endianOf(message[0]) };
     r.pos = 1;
-    const kind: Type = @enumFromInt(try r.byte());
+    const kind: Type = @fromBackingInt(try r.byte());
     _ = try r.byte();
     if (try r.byte() != 1) return error.Malformed;
     const body_len = try r.uint32();
@@ -267,7 +267,7 @@ pub fn parse(message: []const u8) Error!Header {
     if (fields_end > message.len) return error.Malformed;
     while (r.pos < fields_end) {
         try r.alignTo(8);
-        const code: Field = @enumFromInt(try r.byte());
+        const code: Field = @fromBackingInt(try r.byte());
         const kind_of = try r.signature();
         switch (code) {
             .path, .interface, .member, .error_name, .sender, .destination => {
@@ -298,7 +298,7 @@ pub fn parse(message: []const u8) Error!Header {
 pub const Reader = struct {
     bytes: []const u8,
     pos: usize = 0,
-    endian: std.builtin.Endian = .little,
+    endian: std.lang.Endian = .little,
 
     pub fn done(self: *const Reader) bool {
         return self.pos >= self.bytes.len;

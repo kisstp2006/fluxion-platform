@@ -23,7 +23,7 @@ test "a read is UTF-8 with \\n between lines, or refused by name" {
         else => return err,
     };
     try testing.expect(std.unicode.utf8ValidateSlice(text));
-    try testing.expectEqual(@as(?usize, null), std.mem.indexOf(u8, text, "\r\n"));
+    try testing.expectEqual(@as(?usize, null), std.mem.find(u8, text, "\r\n"));
     _ = ctx.hasClipboardText();
 }
 

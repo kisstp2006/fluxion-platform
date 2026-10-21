@@ -75,7 +75,7 @@ pub const Source = enum {
 
 /// Whether this build can ask a system at all. A culture opens everywhere;
 /// where this is false it is always the fallback.
-pub const available = switch (builtin.os.tag) {
+pub const available = switch (builtin.target.os.tag) {
     .windows, .linux => true,
     else => false,
 };
@@ -211,25 +211,25 @@ pub const Culture = struct {
     }
 
     pub fn monthName(self: *const Culture, month: u4, width: Width, context: Context) []const u8 {
-        return self.months[@intFromEnum(context)][@intFromEnum(width)][month - 1];
+        return self.months[@backingInt(context)][@backingInt(width)][month - 1];
     }
 
     /// A day's name, 1 for Monday to 7 for Sunday.
     pub fn weekdayName(self: *const Culture, day: u3, width: Width, context: Context) []const u8 {
-        return self.weekdays[@intFromEnum(context)][@intFromEnum(width)][day - 1];
+        return self.weekdays[@backingInt(context)][@backingInt(width)][day - 1];
     }
 
     pub fn datePattern(self: *const Culture, style: Style) []const u8 {
-        return self.dates[@intFromEnum(style)];
+        return self.dates[@backingInt(style)];
     }
 
     pub fn timePattern(self: *const Culture, style: Style) []const u8 {
-        return self.times[@intFromEnum(style)];
+        return self.times[@backingInt(style)];
     }
 
     /// A date and a time together, as the culture joins them.
     pub fn dateTimePattern(self: *const Culture, date: Style, time: Style) []const u8 {
-        return self.date_times[@intFromEnum(date)][@intFromEnum(time)];
+        return self.date_times[@backingInt(date)][@backingInt(time)];
     }
 
     /// The best pattern for what a program wants shown, named by a
@@ -366,7 +366,7 @@ pub const Culture = struct {
             id_buffer[@intCast(len)] = 0;
             break :blk id_buffer[0..@intCast(len) :0];
         };
-        self.icu_id = try arena.dupeZ(u8, id);
+        self.icu_id = try arena.dupeSentinel(u8, id, 0);
         self.source = .system;
 
         var base: [max_tag]u8 = undefined;
@@ -384,7 +384,7 @@ pub const Culture = struct {
             self.times[d] = try self.patternOf(lib, udat_none, @intCast(d));
             for (0..4) |t| self.date_times[d][t] = try self.patternOf(lib, @intCast(d), @intCast(t));
         }
-        self.twelve_hours = hasTwelveHours(self.times[@intFromEnum(Style.short)]);
+        self.twelve_hours = hasTwelveHours(self.times[@backingInt(Style.short)]);
 
         // The names.
         status = 0;
@@ -443,10 +443,10 @@ pub const Culture = struct {
     fn relativeFormatter(self: *Culture, width: Width) ?*anyopaque {
         const lib = icu() orelse return null;
         if (self.icu_id.len == 0) return null;
-        const slot = &self.relative_formatters[@intFromEnum(width)];
+        const slot = &self.relative_formatters[@backingInt(width)];
         if (slot.* == null) {
             var status: Status = 0;
-            slot.* = lib.ureldatefmt_open(self.icu_id.ptr, null, @intFromEnum(width), capitalization_none, &status);
+            slot.* = lib.ureldatefmt_open(self.icu_id.ptr, null, @backingInt(width), capitalization_none, &status);
             if (status > 0) slot.* = null;
         }
         return slot.*;
@@ -456,11 +456,11 @@ pub const Culture = struct {
         const lib = icu() orelse return null;
         const open_one = lib.unumf_openForSkeletonAndLocale orelse return null;
         if (self.icu_id.len == 0 or lib.unumf_openResult == null or unit == .quarter) return null;
-        const slot = &self.units[@intFromEnum(unit)][@intFromEnum(width)];
+        const slot = &self.units[@backingInt(unit)][@backingInt(width)];
         if (slot.* == null) {
             var text: [96]u8 = undefined;
             const widths = [_][]const u8{ "full-name", "short", "narrow" };
-            const skeleton = std.fmt.bufPrint(&text, "measure-unit/duration-{t} unit-width-{s}", .{ unit, widths[@intFromEnum(width)] }) catch return null;
+            const skeleton = std.mem.print(&text, "measure-unit/duration-{t} unit-width-{s}", .{ unit, widths[@backingInt(width)] }) catch return null;
             var wide: [96]UChar = undefined;
             const n = std.unicode.utf8ToUtf16Le(&wide, skeleton) catch return null;
             var status: Status = 0;
@@ -474,10 +474,10 @@ pub const Culture = struct {
         const lib = icu() orelse return null;
         const open_one = lib.ulistfmt_openForType orelse return null;
         if (self.icu_id.len == 0 or lib.ulistfmt_format == null) return null;
-        const slot = &self.list_formatter[@intFromEnum(width)];
+        const slot = &self.list_formatter[@backingInt(width)];
         if (slot.* == null) {
             var status: Status = 0;
-            slot.* = open_one(self.icu_id.ptr, ulistfmt_units, @intFromEnum(width), &status);
+            slot.* = open_one(self.icu_id.ptr, ulistfmt_units, @backingInt(width), &status);
             if (status > 0) slot.* = null;
         }
         return slot.*;
@@ -594,17 +594,17 @@ fn englishRelative(buf: []u8, value: f64, unit: Unit, numeric: bool) []const u8 
         if (unit == .day and value == -1) return copy(buf, "yesterday");
         if (unit == .day and value == 0) return copy(buf, "today");
         if (unit == .day and value == 1) return copy(buf, "tomorrow");
-        if (value == -1 and unit != .second and unit != .minute and unit != .hour) return std.fmt.bufPrint(buf, "last {t}", .{unit}) catch "";
-        if (value == 0 and unit != .second and unit != .minute and unit != .hour) return std.fmt.bufPrint(buf, "this {t}", .{unit}) catch "";
-        if (value == 1 and unit != .second and unit != .minute and unit != .hour) return std.fmt.bufPrint(buf, "next {t}", .{unit}) catch "";
+        if (value == -1 and unit != .second and unit != .minute and unit != .hour) return std.mem.print(buf, "last {t}", .{unit}) catch "";
+        if (value == 0 and unit != .second and unit != .minute and unit != .hour) return std.mem.print(buf, "this {t}", .{unit}) catch "";
+        if (value == 1 and unit != .second and unit != .minute and unit != .hour) return std.mem.print(buf, "next {t}", .{unit}) catch "";
     }
     const n = @abs(value);
     var said: [48]u8 = undefined;
     const counted = englishAmount(&said, n, unit, .wide);
     return (if (value < 0)
-        std.fmt.bufPrint(buf, "{s} ago", .{counted})
+        std.mem.print(buf, "{s} ago", .{counted})
     else
-        std.fmt.bufPrint(buf, "in {s}", .{counted})) catch "";
+        std.mem.print(buf, "in {s}", .{counted})) catch "";
 }
 
 fn englishAmount(buf: []u8, value: f64, unit: Unit, width: Width) []const u8 {
@@ -612,9 +612,9 @@ fn englishAmount(buf: []u8, value: f64, unit: Unit, width: Width) []const u8 {
     const narrow = [_][]const u8{ "s", "m", "h", "d", "w", "m", "q", "y" };
     const one = value == 1;
     return switch (width) {
-        .wide => std.fmt.bufPrint(buf, "{d} {t}{s}", .{ value, unit, if (one) "" else "s" }),
-        .abbreviated => std.fmt.bufPrint(buf, "{d} {s}", .{ value, short[@intFromEnum(unit)] }),
-        .narrow => std.fmt.bufPrint(buf, "{d}{s}", .{ value, narrow[@intFromEnum(unit)] }),
+        .wide => std.mem.print(buf, "{d} {t}{s}", .{ value, unit, if (one) "" else "s" }),
+        .abbreviated => std.mem.print(buf, "{d} {s}", .{ value, short[@backingInt(unit)] }),
+        .narrow => std.mem.print(buf, "{d}{s}", .{ value, narrow[@backingInt(unit)] }),
     } catch "";
 }
 
@@ -623,7 +623,7 @@ fn englishAmount(buf: []u8, value: f64, unit: Unit, width: Width) []const u8 {
 // -------------------------------------------------------------------------
 
 fn nativeLocale(buf: *[max_tag]u8) []const u8 {
-    if (comptime builtin.os.tag == .windows) {
+    if (comptime builtin.target.os.tag == .windows) {
         var kernel32 = dyn.openSystem("kernel32.dll") catch return copy(buf, fallback_tag);
         defer kernel32.close();
         const get = kernel32.lookup(*const fn ([*]u16, i32) callconv(.winapi) i32, "GetUserDefaultLocaleName") orelse return copy(buf, fallback_tag);
@@ -644,7 +644,7 @@ fn nativeLocale(buf: *[max_tag]u8) []const u8 {
 
 /// `hu_HU.UTF-8` or `hu_HU@euro` as `hu-HU`; `C` and `POSIX` as English.
 fn posixTag(value: []const u8, buf: *[max_tag]u8) []const u8 {
-    const end = std.mem.indexOfAny(u8, value, ".@") orelse value.len;
+    const end = std.mem.findAny(u8, value, ".@") orelse value.len;
     const name = value[0..end];
     if (name.len == 0 or std.mem.eql(u8, name, "C") or std.mem.eql(u8, name, "POSIX")) return copy(buf, fallback_tag);
     const out = copy(buf, name);
@@ -655,7 +655,7 @@ fn posixTag(value: []const u8, buf: *[max_tag]u8) []const u8 {
 }
 
 fn nativeOffset(unix_ms: i64) i32 {
-    if (comptime builtin.os.tag == .windows) return windowsOffset();
+    if (comptime builtin.target.os.tag == .windows) return windowsOffset();
     if (comptime builtin.link_libc and @hasDecl(std.c, "time_t")) {
         var seconds: std.c.time_t = @intCast(@divFloor(unix_ms, 1000));
         var parts: Tm = undefined;
@@ -775,7 +775,7 @@ fn icu() ?*const Icu {
 }
 
 fn load() ?Icu {
-    if (comptime builtin.os.tag == .windows) {
+    if (comptime builtin.target.os.tag == .windows) {
         // Windows 10 1903 and later keep it beside the rest of the system,
         // with the C names unversioned.
         var lib = dyn.openSystem("icu.dll") catch return null;
@@ -786,8 +786,8 @@ fn load() ?Icu {
         libraries[0] = lib;
         return table;
     }
-    if (comptime builtin.os.tag == .linux) {
-        if (comptime builtin.abi.isAndroid()) {
+    if (comptime builtin.target.os.tag == .linux) {
+        if (comptime builtin.target.abi.isAndroid()) {
             // Android 12 and later give apps the system's ICU by this name,
             // its C names unversioned.
             var lib = dyn.Library.open("libicu.so") catch return null;
@@ -809,15 +809,15 @@ fn loadVersioned() ?Icu {
     var version: u32 = 90;
     while (version >= 50) : (version -= 1) {
         var names: [2][40]u8 = undefined;
-        const common = std.fmt.bufPrintZ(&names[0], "libicuuc.so.{d}", .{version}) catch return null;
-        const dates = std.fmt.bufPrintZ(&names[1], "libicui18n.so.{d}", .{version}) catch return null;
+        const common = std.mem.printSentinel(&names[0], "libicuuc.so.{d}", .{version}, 0) catch return null;
+        const dates = std.mem.printSentinel(&names[1], "libicui18n.so.{d}", .{version}, 0) catch return null;
         var uc = dyn.Library.open(common) catch continue;
         var i18n = dyn.Library.open(dates) catch {
             uc.close();
             continue;
         };
         var suffix_buffer: [8]u8 = undefined;
-        const suffixed: Suffixed = .{ .libraries = .{ &uc, &i18n }, .suffix = std.fmt.bufPrint(&suffix_buffer, "_{d}", .{version}) catch "" };
+        const suffixed: Suffixed = .{ .libraries = .{ &uc, &i18n }, .suffix = std.mem.print(&suffix_buffer, "_{d}", .{version}) catch "" };
         const plain: Suffixed = .{ .libraries = .{ &uc, &i18n }, .suffix = "" };
         const table = dyn.table.bind(Icu, suffixed) catch dyn.table.bind(Icu, plain) catch {
             uc.close();
@@ -837,7 +837,7 @@ const Suffixed = struct {
 
     pub fn get(self: Suffixed, name: [*:0]const u8) ?dyn.Proc {
         var buffer: [96]u8 = undefined;
-        const spelled = std.fmt.bufPrintZ(&buffer, "{s}{s}", .{ std.mem.span(name), self.suffix }) catch return null;
+        const spelled = std.mem.printSentinel(&buffer, "{s}{s}", .{ std.mem.span(name), self.suffix }, 0) catch return null;
         for (self.libraries) |lib| if (lib.get(spelled.ptr)) |found| return found;
         return null;
     }

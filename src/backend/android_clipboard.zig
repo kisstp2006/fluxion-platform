@@ -15,6 +15,7 @@
 //! references for it; a frame popped after each call frees them all at once.
 
 const std = @import("std");
+const fx_meta = @import("../fx_meta.zig");
 const Allocator = std.mem.Allocator;
 
 const jni = @import("jni.zig");
@@ -41,7 +42,7 @@ pub const Backend = struct {
     to_string: jni.JMethodId = null,
 
     pub fn ready(self: *const Backend) bool {
-        inline for (@typeInfo(Backend).@"struct".fields) |field| {
+        inline for (fx_meta.structFields(@typeInfo(Backend).@"struct")) |field| {
             if (@field(self, field.name) == null) return false;
         }
         return true;
@@ -154,7 +155,7 @@ pub const Backend = struct {
         env: jni.JniEnv,
         activity: jni.JObject,
         gpa: Allocator,
-        out: *std.ArrayListUnmanaged(u8),
+        out: *std.ArrayList(u8),
     ) Allocator.Error!void {
         if (!self.hasText(env)) return;
         const frame = Frame.enter(env) orelse return;

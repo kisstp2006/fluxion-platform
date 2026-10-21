@@ -36,7 +36,7 @@ pub const Folder = enum {
     cache,
 };
 
-pub const available = switch (builtin.os.tag) {
+pub const available = switch (builtin.target.os.tag) {
     .windows, .macos, .linux, .freebsd, .openbsd, .netbsd, .dragonfly => true,
     .wasi => platform.is_web,
     else => false,
@@ -57,11 +57,11 @@ pub const Error = error{
 pub fn path(gpa: Allocator, io: std.Io, which: Folder) Error![]u8 {
     if (comptime !available) return error.Unsupported;
     if (comptime platform.is_web) return gpa.dupe(u8, if (which == .cache) web_cache else web_user);
-    if (comptime builtin.os.tag == .windows) return windows.known(gpa, which);
-    if (comptime builtin.abi.isAndroid()) return phone(gpa, which);
+    if (comptime builtin.target.os.tag == .windows) return windows.known(gpa, which);
+    if (comptime builtin.target.abi.isAndroid()) return phone(gpa, which);
     const home = std.mem.span(libc.getenv("HOME") orelse return error.NotFound);
-    if (!std.fs.path.isAbsolutePosix(home)) return error.NotFound;
-    if (comptime builtin.os.tag == .macos) return apple(gpa, home, which);
+    if (!std.Io.Dir.path.isAbsolutePosix(home)) return error.NotFound;
+    if (comptime builtin.target.os.tag == .macos) return apple(gpa, home, which);
     return xdg(gpa, io, .{
         .home = home,
         .config_home = libc.env("XDG_CONFIG_HOME"),
@@ -139,7 +139,7 @@ fn phone(gpa: Allocator, which: Folder) Error![]u8 {
     const internal = std.mem.span(paths.internal orelse return error.NotFound);
     return switch (which) {
         .home, .config, .data => gpa.dupe(u8, internal),
-        .cache => under(gpa, std.fs.path.dirnamePosix(internal) orelse return error.NotFound, "cache"),
+        .cache => under(gpa, std.Io.Dir.path.dirnamePosix(internal) orelse return error.NotFound, "cache"),
         .documents => gpa.dupe(u8, std.mem.span(paths.external orelse return error.NotFound)),
     };
 }
@@ -168,19 +168,19 @@ fn xdg(gpa: Allocator, io: std.Io, env: Environment, which: Folder) Error![]u8 {
 /// The spec says a relative value is to be ignored.
 fn base(gpa: Allocator, set: ?[]const u8, home: []const u8, fallback: []const u8) Error![]u8 {
     if (set) |value| {
-        if (std.fs.path.isAbsolutePosix(value)) return gpa.dupe(u8, value);
+        if (std.Io.Dir.path.isAbsolutePosix(value)) return gpa.dupe(u8, value);
     }
     return under(gpa, home, fallback);
 }
 
 fn under(gpa: Allocator, parent: []const u8, child: []const u8) Allocator.Error![]u8 {
-    return std.fmt.allocPrint(gpa, "{s}/{s}", .{ std.mem.trimEnd(u8, parent, "/"), child });
+    return gpa.print("{s}/{s}", .{ std.mem.trimEnd(u8, parent, "/"), child });
 }
 
 /// `user-dirs.dirs` names it in the desktop's language; without one, `~/Documents` if it is there.
 fn documentsFolder(gpa: Allocator, io: std.Io, home: []const u8, config: []const u8) Error![]u8 {
-    var file_path: [std.fs.max_path_bytes]u8 = undefined;
-    const dirs_path = std.fmt.bufPrint(&file_path, "{s}/user-dirs.dirs", .{config}) catch return error.NotFound;
+    var file_path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const dirs_path = std.mem.print(&file_path, "{s}/user-dirs.dirs", .{config}) catch return error.NotFound;
     var contents: [8192]u8 = undefined;
     if (std.Io.Dir.cwd().readFile(io, dirs_path, &contents)) |read| {
         if (try userDir(gpa, read, home, "DOCUMENTS")) |found| return found;
@@ -200,9 +200,9 @@ fn userDir(gpa: Allocator, contents: []const u8, home: []const u8, name: []const
         const rest = line["XDG_".len..];
         if (!std.mem.startsWith(u8, rest, name) or !std.mem.startsWith(u8, rest[name.len..], "_DIR=\"")) continue;
         const quoted = rest[name.len + "_DIR=\"".len ..];
-        const end = std.mem.lastIndexOfScalar(u8, quoted, '"') orelse continue;
+        const end = std.mem.findScalarLast(u8, quoted, '"') orelse continue;
 
-        var value: std.ArrayListUnmanaged(u8) = .empty;
+        var value: std.ArrayList(u8) = .empty;
         errdefer value.deinit(gpa);
         var escaped = false;
         for (quoted[0..end]) |byte| {
@@ -219,7 +219,7 @@ fn userDir(gpa: Allocator, contents: []const u8, home: []const u8, name: []const
             if (tail.len == 0) return try gpa.dupe(u8, home);
             return try under(gpa, home, tail);
         }
-        if (std.fs.path.isAbsolutePosix(value.items)) return try value.toOwnedSlice(gpa);
+        if (std.Io.Dir.path.isAbsolutePosix(value.items)) return try value.toOwnedSlice(gpa);
         value.deinit(gpa);
     }
     return null;
@@ -272,7 +272,7 @@ test "the base directories follow the spec, and a relative one is ignored" {
 test "documents come from user-dirs.dirs, then from a Documents folder, then home" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    var here: [std.fs.max_path_bytes]u8 = undefined;
+    var here: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const home = here[0..try tmp.dir.realPath(testing.io, &here)];
     const config = try under(testing.allocator, home, ".config");
     defer testing.allocator.free(config);
@@ -294,13 +294,13 @@ test "documents come from user-dirs.dirs, then from a Documents folder, then hom
 }
 
 test "every folder this system keeps is an absolute path" {
-    if (!available or builtin.abi.isAndroid()) return error.SkipZigTest;
+    if (!available or builtin.target.abi.isAndroid()) return error.SkipZigTest;
     for (std.enums.values(Folder)) |which| {
         const found = path(testing.allocator, testing.io, which) catch |err| switch (err) {
             error.NotFound => continue,
             else => return err,
         };
         defer testing.allocator.free(found);
-        try testing.expect(std.fs.path.isAbsolute(found));
+        try testing.expect(std.Io.Dir.path.isAbsolute(found));
     }
 }

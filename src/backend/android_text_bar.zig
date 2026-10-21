@@ -14,6 +14,7 @@
 //! places: `NewStringUTF` would misread a character past U+FFFF.
 
 const std = @import("std");
+const fx_meta = @import("../fx_meta.zig");
 
 const android_dialog = @import("android_dialog.zig");
 const clipboard = @import("clipboard.zig");
@@ -152,7 +153,7 @@ pub const Change = struct {
         defer release(env, string, units_at);
         const units = units_at[0..@intCast(@max(0, length(env, string)))];
 
-        var utf8: std.ArrayListUnmanaged(u8) = .empty;
+        var utf8: std.ArrayList(u8) = .empty;
         clipboard.appendUtf16(heap, &utf8, units) catch {
             utf8.deinit(heap);
             return null;
@@ -186,7 +187,7 @@ fn lookKey(look: ?text.Look) u64 {
     const given = look orelse return hasher.final();
     std.hash.autoHash(&hasher, true);
     inline for (.{ given.field, given.button }) |box| {
-        inline for (std.meta.fields(text.Box)) |field| std.hash.autoHash(&hasher, @as(u32, @bitCast(@field(box, field.name))));
+        inline for (fx_meta.fields(text.Box)) |field| std.hash.autoHash(&hasher, @as(u32, @bitCast(@field(box, field.name))));
     }
     std.hash.autoHash(&hasher, given.bar);
     std.hash.autoHash(&hasher, given.hint_color);
@@ -248,11 +249,11 @@ test "a bar that never found its activity's methods is not ready" {
 
 test "every method either side calls is declared, as called, in the Java" {
     const java = @embedFile("android/FluxionActivity.java");
-    try testing.expect(std.mem.indexOf(u8, java, "private static native void textBarEdited(String text, int start, int end)") != null);
+    try testing.expect(std.mem.find(u8, java, "private static native void textBarEdited(String text, int start, int end)") != null);
     try testing.expectEqualStrings("(Ljava/lang/String;II)V", edited_signature);
-    try testing.expect(std.mem.indexOf(u8, java, "private static native void textBarDone(boolean submitted)") != null);
+    try testing.expect(std.mem.find(u8, java, "private static native void textBarDone(boolean submitted)") != null);
     try testing.expectEqualStrings("(Z)V", done_signature);
-    try testing.expect(std.mem.indexOf(u8, java, "public void showTextBar(String text, int start, int end, boolean password, boolean multiline, int maxLength, String hint)") != null);
+    try testing.expect(std.mem.find(u8, java, "public void showTextBar(String text, int start, int end, boolean password, boolean multiline, int maxLength, String hint)") != null);
     try testing.expectEqualStrings("(Ljava/lang/String;IIZZILjava/lang/String;)V", show_signature);
     // own, bar, the field's fill, edge, edge width, corner, padding across
     // and down, text, hint, text size, the button's seven, the face.
@@ -262,9 +263,9 @@ test "every method either side calls is declared, as called, in the Java" {
         "int field, int fieldBorder, float fieldBorderWidth, float fieldRadius, float fieldPaddingX, float fieldPaddingY, int text, int hint, float textSize,",
         "int button, int buttonBorder, float buttonBorderWidth, float buttonRadius, float buttonPaddingX, float buttonPaddingY, int buttonText,",
         "byte[] font) {",
-    }) |line| try testing.expect(std.mem.indexOf(u8, java, line) != null);
+    }) |line| try testing.expect(std.mem.find(u8, java, line) != null);
     try testing.expectEqualStrings("(ZIIIFFFFIIFIIFFFFI[B)V", look_signature);
-    try testing.expect(std.mem.indexOf(u8, java, "public void hideTextBar()") != null);
+    try testing.expect(std.mem.find(u8, java, "public void hideTextBar()") != null);
 }
 
 test "a look is given again only when something of it changes" {

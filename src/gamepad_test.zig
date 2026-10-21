@@ -82,7 +82,7 @@ test "whatever is attached looks like a controller" {
             try testing.expect(value >= -1 and value <= 1);
         }
         for (pad.state.axes, 0..) |value, which| {
-            const axis: gamepad.Axis = @enumFromInt(which);
+            const axis: gamepad.Axis = @fromBackingInt(@intCast(which));
             // A trigger is zero to one; everything else is minus one to one.
             const floor: f32 = if (axis.isTrigger()) 0 else -1;
             try testing.expect(value >= floor and value <= 1);

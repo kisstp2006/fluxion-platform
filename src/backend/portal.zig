@@ -44,7 +44,7 @@ pub fn requestPath(buffer: []u8, sender: []const u8, token: []const u8) ?[]const
 }
 
 pub fn matchRule(buffer: []u8, request_path: []const u8) ?[]const u8 {
-    return std.fmt.bufPrint(
+    return std.mem.print(
         buffer,
         "type='signal',sender='" ++ service ++ "',interface='" ++ request ++ "',member='Response',path='{s}'",
         .{request_path},
@@ -120,7 +120,7 @@ pub fn caselessGlob(buffer: []u8, extension: []const u8) []const u8 {
 
 /// `Response(response, results)`: 0 is chosen, 1 cancelled, 2 anything else.
 /// The chosen `file://` URIs are appended to `paths` as paths.
-pub fn readResponse(body: *dbus.Reader, gpa: Allocator, paths: *std.ArrayListUnmanaged([]u8)) (dbus.Error || Allocator.Error)!u32 {
+pub fn readResponse(body: *dbus.Reader, gpa: Allocator, paths: *std.ArrayList([]u8)) (dbus.Error || Allocator.Error)!u32 {
     const code = try body.uint32();
     const end = try body.beginArray("{sv}");
     while (body.pos < end) {
@@ -174,11 +174,11 @@ pub fn pathFromUri(gpa: Allocator, uri: []const u8) Allocator.Error!?[]u8 {
 /// `file://` and an absolute path, with every byte a URI would not carry as
 /// it is written as `%XX` - the reverse of `pathFromUri`.
 pub fn fileUri(gpa: Allocator, absolute: []const u8) Allocator.Error![]u8 {
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(gpa);
     try out.appendSlice(gpa, "file://");
     for (absolute) |byte| {
-        if (std.ascii.isAlphanumeric(byte) or std.mem.indexOfScalar(u8, "-_.~/", byte) != null) {
+        if (std.ascii.isAlphanumeric(byte) or std.mem.findScalar(u8, "-_.~/", byte) != null) {
             try out.append(gpa, byte);
         } else try out.print(gpa, "%{X:0>2}", .{byte});
     }
@@ -216,19 +216,19 @@ pub const Tool = enum { zenity, kdialog };
 
 /// Every argument, the program's name first. Allocated in `arena`.
 pub fn toolArgs(arena: Allocator, tool: Tool, wanted: backend.DialogRequest) Allocator.Error![]const []const u8 {
-    var args: std.ArrayListUnmanaged([]const u8) = .empty;
+    var args: std.ArrayList([]const u8) = .empty;
     switch (tool) {
         .zenity => {
             try args.appendSlice(arena, &.{ "zenity", "--file-selection", "--separator=\n" });
             if (wanted.folder) try args.append(arena, "--directory");
             if (wanted.multiple) try args.append(arena, "--multiple");
-            if (wanted.title) |title| try args.append(arena, try std.fmt.allocPrint(arena, "--title={s}", .{title}));
+            if (wanted.title) |title| try args.append(arena, try arena.print("--title={s}", .{title}));
             if (wanted.initial_folder) |folder| {
                 const slash = if (std.mem.endsWith(u8, folder, "/")) "" else "/";
-                try args.append(arena, try std.fmt.allocPrint(arena, "--filename={s}{s}", .{ folder, slash }));
+                try args.append(arena, try arena.print("--filename={s}{s}", .{ folder, slash }));
             }
             for (wanted.filters) |filter| {
-                var line: std.ArrayListUnmanaged(u8) = .empty;
+                var line: std.ArrayList(u8) = .empty;
                 try line.print(arena, "--file-filter={s} |", .{filter.name});
                 for (filter.extensions) |extension| {
                     var glob: [256]u8 = undefined;
@@ -245,7 +245,7 @@ pub fn toolArgs(arena: Allocator, tool: Tool, wanted: backend.DialogRequest) All
                 try args.appendSlice(arena, &.{ "--getexistingdirectory", start });
             } else {
                 try args.appendSlice(arena, &.{ "--getopenfilename", start });
-                var filter: std.ArrayListUnmanaged(u8) = .empty;
+                var filter: std.ArrayList(u8) = .empty;
                 for (wanted.filters, 0..) |entry, index| {
                     if (index > 0) try filter.append(arena, '\n');
                     for (entry.extensions, 0..) |extension, at| {
@@ -382,7 +382,7 @@ test "a response is its code and its file URIs as paths" {
     w.endArray(uris);
     w.endArray(results);
 
-    var paths: std.ArrayListUnmanaged([]u8) = .empty;
+    var paths: std.ArrayList([]u8) = .empty;
     defer {
         for (paths.items) |p| testing.allocator.free(p);
         paths.deinit(testing.allocator);

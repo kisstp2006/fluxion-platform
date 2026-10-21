@@ -195,7 +195,7 @@ test "a name longer than the buffer is truncated rather than overflowing" {
     mon.setName("HDMI-A-1");
     try testing.expectEqualStrings("HDMI-A-1", mon.name());
 
-    const long = "x" ** 200;
+    const long = &@as([200:0]u8, @splat('x'));
     mon.setName(long);
     try testing.expectEqual(@as(usize, max_name_len), mon.name().len);
     // And still terminated, so it can be handed to a C call.
@@ -272,11 +272,11 @@ test "a mode prints as a person would write it" {
     var buf: [32]u8 = undefined;
     try testing.expectEqualStrings(
         "1920x1080 @144Hz",
-        try std.fmt.bufPrint(&buf, "{f}", .{VideoMode{ .width = 1920, .height = 1080, .refresh_hz = 144 }}),
+        try std.mem.print(&buf, "{f}", .{VideoMode{ .width = 1920, .height = 1080, .refresh_hz = 144 }}),
     );
     // An unknown refresh rate is left out rather than printed as zero.
     try testing.expectEqualStrings(
         "800x600",
-        try std.fmt.bufPrint(&buf, "{f}", .{VideoMode{ .width = 800, .height = 600 }}),
+        try std.mem.print(&buf, "{f}", .{VideoMode{ .width = 800, .height = 600 }}),
     );
 }

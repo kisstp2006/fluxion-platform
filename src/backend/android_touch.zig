@@ -169,7 +169,7 @@ const Sink = struct {
     }
 };
 
-const test_window: event.WindowId = @enumFromInt(1);
+const test_window: event.WindowId = @fromBackingInt(1);
 
 test "a first finger is a touch and the mouse, and a second only a touch" {
     var fingers: Fingers = .{};

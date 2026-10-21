@@ -56,7 +56,7 @@ pub fn toUtf16(text: []const u8, ending: LineEnding, out: []u16) void {
 
 /// UTF-16 appended to `out` as UTF-8. A surrogate without its partner, which
 /// UTF-16 from Windows or Java may hold and UTF-8 cannot, becomes U+FFFD.
-pub fn appendUtf16(gpa: Allocator, out: *std.ArrayListUnmanaged(u8), units: []const u16) Allocator.Error!void {
+pub fn appendUtf16(gpa: Allocator, out: *std.ArrayList(u8), units: []const u16) Allocator.Error!void {
     try out.ensureUnusedCapacity(gpa, units.len);
     var it = std.unicode.Wtf16LeIterator.init(units);
     while (it.nextCodepoint()) |c| {
@@ -69,7 +69,7 @@ pub fn appendUtf16(gpa: Allocator, out: *std.ArrayListUnmanaged(u8), units: []co
 
 /// ISO 8859-1 appended to `out` as UTF-8: X11's `STRING`, which is all an old
 /// program offers.
-pub fn appendLatin1(gpa: Allocator, out: *std.ArrayListUnmanaged(u8), bytes: []const u8) Allocator.Error!void {
+pub fn appendLatin1(gpa: Allocator, out: *std.ArrayList(u8), bytes: []const u8) Allocator.Error!void {
     try out.ensureUnusedCapacity(gpa, bytes.len * 2);
     for (bytes) |byte| {
         if (byte < 0x80) {
@@ -84,7 +84,7 @@ pub fn appendLatin1(gpa: Allocator, out: *std.ArrayListUnmanaged(u8), bytes: []c
 /// Turn what a backend read into the text every backend reports: without the
 /// terminator a C program left on the end, with `\n` for every `\r\n`, and
 /// with U+FFFD wherever the bytes were not UTF-8.
-pub fn normalize(gpa: Allocator, text: *std.ArrayListUnmanaged(u8)) Allocator.Error!void {
+pub fn normalize(gpa: Allocator, text: *std.ArrayList(u8)) Allocator.Error!void {
     const bytes = text.items;
     var end = bytes.len;
     while (end > 0 and bytes[end - 1] == 0) end -= 1;
@@ -132,7 +132,7 @@ pub const Deadline = struct {
 // -------------------------------------------------------------------------
 
 fn normalized(input: []const u8) ![]u8 {
-    var list: std.ArrayListUnmanaged(u8) = .empty;
+    var list: std.ArrayList(u8) = .empty;
     errdefer list.deinit(testing.allocator);
     try list.appendSlice(testing.allocator, input);
     try normalize(testing.allocator, &list);
@@ -171,7 +171,7 @@ test "bytes that are not UTF-8 become U+FFFD, and text that is stays as it was" 
 }
 
 test "UTF-16 becomes UTF-8, and a surrogate on its own becomes U+FFFD" {
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     defer out.deinit(testing.allocator);
 
     try appendUtf16(testing.allocator, &out, &.{ 'H', 0xE9, 0xD83D, 0xDE00, 0xD800, 'A', 0xDC00 });
@@ -207,7 +207,7 @@ test "text that goes out as UTF-16 comes back as the same text" {
     defer testing.allocator.free(units);
     toUtf16(text, .crlf, units);
 
-    var back: std.ArrayListUnmanaged(u8) = .empty;
+    var back: std.ArrayList(u8) = .empty;
     defer back.deinit(testing.allocator);
     try appendUtf16(testing.allocator, &back, units);
     try normalize(testing.allocator, &back);
@@ -215,7 +215,7 @@ test "text that goes out as UTF-16 comes back as the same text" {
 }
 
 test "Latin-1 is the first 256 codepoints" {
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     defer out.deinit(testing.allocator);
     try appendLatin1(testing.allocator, &out, "caf\xE9 \xA9 \xFF.");
     try testing.expectEqualStrings("café © ÿ.", out.items);

@@ -1,6 +1,6 @@
 # Fluxion Platform
 
-Windows, input and the event loop, on whatever this machine has. For Zig 0.16.
+Windows, input and the event loop, on whatever this machine has. For Zig 0.17.
 
 | Module | What it is |
 | --- | --- |

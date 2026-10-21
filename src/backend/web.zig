@@ -54,6 +54,7 @@
 //! which a program that handles it is already correct for.
 
 const std = @import("std");
+const fx_meta = @import("../fx_meta.zig");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 
@@ -122,7 +123,7 @@ pub const dialog_flags = struct {
 
 const Impl = struct {
     gpa: Allocator,
-    natives: std.ArrayListUnmanaged(*Native) = .empty,
+    natives: std.ArrayList(*Native) = .empty,
 
     queue: ?*backend.Queue = null,
     push_failed: bool = false,
@@ -134,8 +135,8 @@ const Impl = struct {
     /// `.text_edited` said, until the next pump; and the pieces of one still
     /// coming in.
     edited: text_mod.Edited = .{},
-    edited_text: std.ArrayListUnmanaged(u8) = .empty,
-    edited_pieces: std.ArrayListUnmanaged(u8) = .empty,
+    edited_text: std.ArrayList(u8) = .empty,
+    edited_pieces: std.ArrayList(u8) = .empty,
 
     /// Where one drain lands. Held here rather than on the stack: four
     /// kilobytes of records and four of text is more than a wasm stack should
@@ -159,7 +160,7 @@ const Impl = struct {
 const Files = struct {
     window: event.WindowId = .none,
     id: event.DialogId = .none,
-    names: std.ArrayListUnmanaged([]const u8) = .empty,
+    names: std.ArrayList([]const u8) = .empty,
     expected: usize = 0,
     /// Where a drop was let go, in the canvas's coordinates.
     x: f64 = 0,
@@ -379,7 +380,7 @@ fn createWindow(
 
     var info: wire.WindowInfo = .{};
     const handle = js.createWindow(
-        @intFromEnum(id),
+        @backingInt(id),
         desc.title.ptr,
         @intCast(desc.title.len),
         desc.width,
@@ -511,12 +512,12 @@ fn setSize(impl: backend.Impl, native: backend.NativeWindow, width: u32, height:
 /// and attention have no meaning inside a tab.
 fn setState(impl: backend.Impl, native: backend.NativeWindow, wanted: backend.WindowState) Error!void {
     _ = impl;
-    if (js.setState(castWindow(native).handle, @intFromEnum(wanted)) == 0) return error.Unavailable;
+    if (js.setState(castWindow(native).handle, @backingInt(wanted)) == 0) return error.Unavailable;
 }
 
 fn getState(impl: backend.Impl, native: backend.NativeWindow, which: backend.WindowState) bool {
     _ = impl;
-    return js.getState(castWindow(native).handle, @intFromEnum(which)) != 0;
+    return js.getState(castWindow(native).handle, @backingInt(which)) != 0;
 }
 
 /// CSS `min-width` and the rest - which only mean anything while the page is
@@ -570,7 +571,7 @@ fn setKeepAwake(impl: backend.Impl, on: bool) Error!void {
 /// approximated.
 fn setCursorMode(impl: backend.Impl, native: backend.NativeWindow, mode: cursor_mod.Mode) Error!void {
     _ = impl;
-    if (js.setCursorMode(castWindow(native).handle, @intFromEnum(mode)) == 0) return error.Unavailable;
+    if (js.setCursorMode(castWindow(native).handle, @backingInt(mode)) == 0) return error.Unavailable;
 }
 
 /// `unadjustedMovement`, which Chromium accepts on Windows, macOS and ChromeOS
@@ -590,7 +591,7 @@ fn setCursorPos(impl: backend.Impl, native: backend.NativeWindow, x: f64, y: f64
 /// CSS cursors, which have every shape `cursor.Shape` names.
 fn setCursorShape(impl: backend.Impl, native: backend.NativeWindow, shape: cursor_mod.Shape) Error!void {
     _ = impl;
-    if (js.setCursorShape(castWindow(native).handle, @intFromEnum(shape)) == 0) return error.Unavailable;
+    if (js.setCursorShape(castWindow(native).handle, @backingInt(shape)) == 0) return error.Unavailable;
 }
 
 /// `env(safe-area-inset-*)`, which is what a phone's browser reports for a
@@ -662,8 +663,8 @@ fn setCursorImage(impl: backend.Impl, native: backend.NativeWindow, image: ?curs
 /// few frames have gone past to measure.
 fn enumerateMonitors(
     impl: backend.Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
 ) Error!void {
     _ = .{ impl, modes };
@@ -940,7 +941,7 @@ fn setClipboardText(impl: backend.Impl, text: []const u8) Error!void {
     if (js.setClipboard(text.ptr, @intCast(text.len)) == 0) return error.Unavailable;
 }
 
-fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn clipboardText(impl: backend.Impl, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = impl;
     const known = js.clipboardSize();
     if (known <= 0) return;
@@ -965,7 +966,7 @@ fn hasClipboardText(impl: backend.Impl) bool {
 
 fn showFileDialog(impl: backend.Impl, gpa: Allocator, request: backend.DialogRequest) Error!void {
     _ = impl;
-    var accept: std.ArrayListUnmanaged(u8) = .empty;
+    var accept: std.ArrayList(u8) = .empty;
     defer accept.deinit(gpa);
     try acceptList(gpa, &accept, request.filters);
 
@@ -973,8 +974,8 @@ fn showFileDialog(impl: backend.Impl, gpa: Allocator, request: backend.DialogReq
     if (request.multiple) flags |= dialog_flags.multiple;
     if (request.folder) flags |= dialog_flags.folder;
     const opened = js.openFileDialog(
-        @intFromEnum(request.window),
-        @intFromEnum(request.id),
+        @backingInt(request.window),
+        @backingInt(request.id),
         flags,
         accept.items.ptr,
         @intCast(accept.items.len),
@@ -984,7 +985,7 @@ fn showFileDialog(impl: backend.Impl, gpa: Allocator, request: backend.DialogReq
 
 /// What the glue read of the `index`th file before the answer arrived. The
 /// name in `path` is no use to a page, which has nowhere to look it up.
-fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = .{ impl, path };
     if (index > std.math.maxInt(u32)) return error.Unavailable;
     const which: u32 = @intCast(index);
@@ -1000,7 +1001,7 @@ fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.Arra
 
 /// The input's `accept`: `.png,.jpg`. Empty - anything - when a filter lets
 /// any file through, since one list is all a page has.
-pub fn acceptList(gpa: Allocator, out: *std.ArrayListUnmanaged(u8), filters: []const dialog.Filter) Allocator.Error!void {
+pub fn acceptList(gpa: Allocator, out: *std.ArrayList(u8), filters: []const dialog.Filter) Allocator.Error!void {
     for (filters) |filter| {
         for (filter.extensions) |extension| {
             const name = dialog.bare(extension);
@@ -1069,7 +1070,7 @@ fn post(impl: backend.Impl) void {
 
 /// One record, as whatever events it means.
 fn translate(self: *Impl, record: *const wire.Record) void {
-    const id: event.WindowId = @enumFromInt(record.window);
+    const id: event.WindowId = @fromBackingInt(record.window);
     const text = textOf(self, record);
 
     switch (record.kind) {
@@ -1173,7 +1174,7 @@ fn translate(self: *Impl, record: *const wire.Record) void {
                 return;
             };
             if (record.c != 0) return;
-            std.mem.swap(std.ArrayListUnmanaged(u8), &self.edited_text, &self.edited_pieces);
+            std.mem.swap(std.ArrayList(u8), &self.edited_text, &self.edited_pieces);
             self.edited_pieces.clearRetainingCapacity();
             self.edited = .{
                 .text = self.edited_text.items,
@@ -1201,7 +1202,7 @@ fn translate(self: *Impl, record: *const wire.Record) void {
         },
 
         .dialog_begin => {
-            self.chosen = .begin(id, @enumFromInt(@as(u32, @bitCast(record.b))), record.a);
+            self.chosen = .begin(id, @fromBackingInt(@as(u32, @bitCast(record.b))), record.a);
             if (self.chosen.expected == 0) pushChosen(self);
         },
 
@@ -1327,7 +1328,7 @@ pub fn buttonFrom(dom: i32) keys.MouseButton {
         2 => .right,
         3 => .button_4,
         4 => .button_5,
-        else => @enumFromInt(@as(u8, @intCast(std.math.clamp(dom, 0, 255)))),
+        else => @fromBackingInt(@as(u8, @intCast(std.math.clamp(dom, 0, 255)))),
     };
 }
 
@@ -1398,19 +1399,19 @@ pub fn verify() void {
 
     comptime {
         const imports = @import("web_imports.zig");
-        for (@typeInfo(imports).@"struct".decls) |decl| {
+        for (fx_meta.declarations(@typeInfo(imports).@"struct")) |decl| {
             if (!@hasDecl(stub, decl.name)) {
                 @compileError("web_stub is missing '" ++ decl.name ++ "', which web_imports declares");
             }
             const wanted = @typeInfo(@TypeOf(@field(imports, decl.name))).@"fn";
             const given = @typeInfo(@TypeOf(@field(stub, decl.name))).@"fn";
-            if (wanted.params.len != given.params.len) {
+            if (fx_meta.fnParams(wanted).len != fx_meta.fnParams(given).len) {
                 @compileError("web_stub." ++ decl.name ++ " takes the wrong number of arguments");
             }
             if (wanted.return_type != given.return_type) {
                 @compileError("web_stub." ++ decl.name ++ " returns the wrong type");
             }
-            for (wanted.params, given.params, 0..) |want, got, i| {
+            for (fx_meta.fnParams(wanted), fx_meta.fnParams(given), 0..) |want, got, i| {
                 if (want.type != got.type) {
                     @compileError(std.fmt.comptimePrint("web_stub.{s} argument {d} is the wrong type", .{ decl.name, i }));
                 }
@@ -1454,7 +1455,7 @@ fn withWindow(desc: backend.WindowDesc, body: *const fn (impl: backend.Impl, nat
     const impl = try open(testing.allocator);
     defer vtable.deinit(impl, testing.allocator);
 
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(1), desc);
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(1), desc);
     defer vtable.destroyWindow(impl, testing.allocator, native);
 
     var queue: backend.Queue = .init(testing.allocator);
@@ -1487,7 +1488,7 @@ test "on a HiDPI page the pixels are the CSS size times the scale" {
 
     const impl = try open(testing.allocator);
     defer vtable.deinit(impl, testing.allocator);
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(1), plainWindow());
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(1), plainWindow());
     defer vtable.destroyWindow(impl, testing.allocator, native);
 
     try testing.expectEqual([2]u32{ 640, 480 }, vtable.size(impl, native));
@@ -1514,9 +1515,9 @@ test "a key arrives at its position, with its usage as the scancode" {
             const press = queue.next().?.key;
             try testing.expectEqual(keys.Key.w, press.key);
             try testing.expectEqual(keys.Action.press, press.action);
-            try testing.expectEqual(@as(u32, 0x07001A), @intFromEnum(press.scancode));
+            try testing.expectEqual(@as(u32, 0x07001A), @backingInt(press.scancode));
             try testing.expectEqual(keys.Mods{ .shift = true, .control = true }, press.mods);
-            try testing.expectEqual(@as(event.WindowId, @enumFromInt(1)), press.window);
+            try testing.expectEqual(@as(event.WindowId, @fromBackingInt(1)), press.window);
 
             try testing.expectEqual(keys.Action.repeat, queue.next().?.key.action);
             try testing.expectEqual(keys.Action.release, queue.next().?.key.action);
@@ -1622,7 +1623,7 @@ test "the page's safe area is read in the drawing buffer's pixels, and a change 
             try vtable.pump(impl, queue);
             const moved = queue.next().?.safe_area;
             try testing.expectEqual(insets_mod.Insets{ .left = 12, .top = 96, .bottom = 48 }, moved.insets);
-            try testing.expectEqual(@as(event.WindowId, @enumFromInt(1)), moved.window);
+            try testing.expectEqual(@as(event.WindowId, @fromBackingInt(1)), moved.window);
         }
     }.run);
 }
@@ -1822,8 +1823,8 @@ test "a drop is one event with every name in it and where it was let go, valid u
 
 fn dialogRequest(id: u32, folder: bool) backend.DialogRequest {
     return .{
-        .id = @enumFromInt(id),
-        .window = @enumFromInt(1),
+        .id = @fromBackingInt(id),
+        .window = @fromBackingInt(1),
         .folder = folder,
         .multiple = !folder,
         .title = "ignored",
@@ -1866,8 +1867,8 @@ test "an answer is one event with every name, beside a drop in the same pump" {
             try vtable.pump(impl, queue);
 
             const answer = queue.next().?.file_dialog;
-            try testing.expectEqual(@as(event.DialogId, @enumFromInt(9)), answer.id);
-            try testing.expectEqual(@as(event.WindowId, @enumFromInt(1)), answer.window);
+            try testing.expectEqual(@as(event.DialogId, @fromBackingInt(9)), answer.id);
+            try testing.expectEqual(@as(event.WindowId, @fromBackingInt(1)), answer.window);
             try testing.expectEqual(@as(usize, 2), answer.paths.len);
             try testing.expectEqualStrings("assets/level.json", answer.paths[0]);
             try testing.expectEqualStrings("assets/atlas.png", answer.paths[1]);
@@ -1889,7 +1890,7 @@ test "a cancelled dialog is an answer with nothing in it, and frees the page for
             try vtable.pump(impl, queue);
 
             const answer = queue.next().?.file_dialog;
-            try testing.expectEqual(@as(event.DialogId, @enumFromInt(5)), answer.id);
+            try testing.expectEqual(@as(event.DialogId, @fromBackingInt(5)), answer.id);
             try testing.expectEqual(@as(usize, 0), answer.paths.len);
             try vtable.showFileDialog(impl, testing.allocator, dialogRequest(6, false));
         }
@@ -1903,7 +1904,7 @@ test "a chosen file's bytes are what the page read, found by the answer's index"
     const impl = try open(testing.allocator);
     defer vtable.deinit(impl, testing.allocator);
 
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     defer out.deinit(testing.allocator);
     try vtable.chosenFile(impl, 0, "levels/one.json", &out, testing.allocator);
     try testing.expectEqualStrings("level one", out.items);
@@ -1914,7 +1915,7 @@ test "a chosen file's bytes are what the page read, found by the answer's index"
 }
 
 test "a filter that lets anything through leaves the page nothing to filter by" {
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     defer out.deinit(testing.allocator);
     try acceptList(testing.allocator, &out, &.{
         .{ .name = "Images", .extensions = &.{"png"} },
@@ -2023,13 +2024,13 @@ test "a window asking for a context the browser has not got is not made" {
 
     var desc = plainWindow();
     desc.gl = .{ .api = .opengl_es, .major = 3, .minor = 0 };
-    try testing.expectError(error.Unavailable, vtable.createWindow(impl, testing.allocator, @enumFromInt(1), desc));
+    try testing.expectError(error.Unavailable, vtable.createWindow(impl, testing.allocator, @fromBackingInt(1), desc));
     // And the canvas that was made for it is given back.
     try testing.expectEqual(@as(?*stub.Canvas, null), stub.canvasFor(1));
 
     // ES 2.0 is what a WebGL 1 browser can do.
     desc.gl = .{ .api = .opengl_es, .major = 2, .minor = 0 };
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(1), desc);
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(1), desc);
     defer vtable.destroyWindow(impl, testing.allocator, native);
     try testing.expectEqual(@as(u8, 2), vtable.contextConfig(impl, native).?.major);
 }
@@ -2079,7 +2080,7 @@ test "what a page cannot do is refused, and what it can is done" {
 
             const canvas = stub.canvasFor(1).?;
             try vtable.setCursorMode(impl, native, .disabled);
-            try testing.expectEqual(@intFromEnum(cursor_mod.Mode.disabled), canvas.cursor_mode);
+            try testing.expectEqual(@backingInt(cursor_mod.Mode.disabled), canvas.cursor_mode);
             try vtable.setState(impl, native, .maximized);
             try testing.expect(vtable.getState(impl, native, .maximized));
             try vtable.setState(impl, native, .restored);
@@ -2089,7 +2090,7 @@ test "what a page cannot do is refused, and what it can is done" {
             try vtable.setFullscreen(impl, native, .windowed, null);
             try testing.expect(!canvas.fullscreen);
             try vtable.setCursorShape(impl, native, .pointing_hand);
-            try testing.expectEqual(@intFromEnum(cursor_mod.Shape.pointing_hand), canvas.cursor_shape);
+            try testing.expectEqual(@backingInt(cursor_mod.Shape.pointing_hand), canvas.cursor_shape);
             try vtable.setOpacity(impl, native, 3);
             try testing.expectEqual(@as(f32, 1), canvas.opacity);
             try testing.expect(vtable.setRawMouseMotion(impl, native, true));
@@ -2152,7 +2153,7 @@ test "a phone's bar is told the field and its look, and says each change whole, 
             stub.queue(.{ .kind = .text_edited, .window = 1, .a = 5, .b = 5 }, "é!");
             stub.queue(.{ .kind = .text_done, .window = 1, .a = 1 }, "");
             try vtable.pump(impl, queue);
-            try testing.expectEqual(@as(event.WindowId, @enumFromInt(1)), queue.next().?.text_edited);
+            try testing.expectEqual(@as(event.WindowId, @fromBackingInt(1)), queue.next().?.text_edited);
             const done = queue.next().?.text_done;
             try testing.expect(done.submitted);
             try testing.expectEqual(@as(?event.Event, null), queue.next());
@@ -2169,7 +2170,7 @@ test "the clipboard is what the program put there, or what was pasted since" {
     const impl = try open(testing.allocator);
     defer vtable.deinit(impl, testing.allocator);
 
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     defer out.deinit(testing.allocator);
 
     try vtable.clipboardText(impl, &out, testing.allocator);
@@ -2254,35 +2255,35 @@ test "the gamepads are the browser's, in the browser's slots" {
 test "the numbers the glue reads are the enums' own" {
     // `web.js` switches on these by number. Reorder an enum and this fails,
     // rather than a cursor mode quietly meaning another one.
-    try testing.expectEqual(0, @intFromEnum(cursor_mod.Mode.normal));
-    try testing.expectEqual(1, @intFromEnum(cursor_mod.Mode.hidden));
-    try testing.expectEqual(2, @intFromEnum(cursor_mod.Mode.captured));
-    try testing.expectEqual(3, @intFromEnum(cursor_mod.Mode.disabled));
-    try testing.expectEqual(4, @intFromEnum(cursor_mod.Mode.confined_hidden));
+    try testing.expectEqual(0, @backingInt(cursor_mod.Mode.normal));
+    try testing.expectEqual(1, @backingInt(cursor_mod.Mode.hidden));
+    try testing.expectEqual(2, @backingInt(cursor_mod.Mode.captured));
+    try testing.expectEqual(3, @backingInt(cursor_mod.Mode.disabled));
+    try testing.expectEqual(4, @backingInt(cursor_mod.Mode.confined_hidden));
 
-    try testing.expectEqual(0, @intFromEnum(cursor_mod.Shape.arrow));
-    try testing.expectEqual(1, @intFromEnum(cursor_mod.Shape.ibeam));
-    try testing.expectEqual(2, @intFromEnum(cursor_mod.Shape.crosshair));
-    try testing.expectEqual(3, @intFromEnum(cursor_mod.Shape.pointing_hand));
-    try testing.expectEqual(4, @intFromEnum(cursor_mod.Shape.resize_ew));
-    try testing.expectEqual(5, @intFromEnum(cursor_mod.Shape.resize_ns));
-    try testing.expectEqual(6, @intFromEnum(cursor_mod.Shape.resize_nwse));
-    try testing.expectEqual(7, @intFromEnum(cursor_mod.Shape.resize_nesw));
-    try testing.expectEqual(8, @intFromEnum(cursor_mod.Shape.resize_all));
-    try testing.expectEqual(9, @intFromEnum(cursor_mod.Shape.not_allowed));
-    try testing.expectEqual(10, @intFromEnum(cursor_mod.Shape.wait));
-    try testing.expectEqual(11, @intFromEnum(cursor_mod.Shape.busy));
-    try testing.expectEqual(12, @intFromEnum(cursor_mod.Shape.help));
-    try testing.expectEqual(13, @intFromEnum(cursor_mod.Shape.drag));
-    try testing.expectEqual(14, @intFromEnum(cursor_mod.Shape.can_drop));
-    try testing.expectEqual(15, @intFromEnum(cursor_mod.Shape.vsplit));
-    try testing.expectEqual(16, @intFromEnum(cursor_mod.Shape.hsplit));
+    try testing.expectEqual(0, @backingInt(cursor_mod.Shape.arrow));
+    try testing.expectEqual(1, @backingInt(cursor_mod.Shape.ibeam));
+    try testing.expectEqual(2, @backingInt(cursor_mod.Shape.crosshair));
+    try testing.expectEqual(3, @backingInt(cursor_mod.Shape.pointing_hand));
+    try testing.expectEqual(4, @backingInt(cursor_mod.Shape.resize_ew));
+    try testing.expectEqual(5, @backingInt(cursor_mod.Shape.resize_ns));
+    try testing.expectEqual(6, @backingInt(cursor_mod.Shape.resize_nwse));
+    try testing.expectEqual(7, @backingInt(cursor_mod.Shape.resize_nesw));
+    try testing.expectEqual(8, @backingInt(cursor_mod.Shape.resize_all));
+    try testing.expectEqual(9, @backingInt(cursor_mod.Shape.not_allowed));
+    try testing.expectEqual(10, @backingInt(cursor_mod.Shape.wait));
+    try testing.expectEqual(11, @backingInt(cursor_mod.Shape.busy));
+    try testing.expectEqual(12, @backingInt(cursor_mod.Shape.help));
+    try testing.expectEqual(13, @backingInt(cursor_mod.Shape.drag));
+    try testing.expectEqual(14, @backingInt(cursor_mod.Shape.can_drop));
+    try testing.expectEqual(15, @backingInt(cursor_mod.Shape.vsplit));
+    try testing.expectEqual(16, @backingInt(cursor_mod.Shape.hsplit));
 
-    try testing.expectEqual(0, @intFromEnum(backend.WindowState.iconified));
-    try testing.expectEqual(1, @intFromEnum(backend.WindowState.maximized));
-    try testing.expectEqual(2, @intFromEnum(backend.WindowState.restored));
-    try testing.expectEqual(3, @intFromEnum(backend.WindowState.focused));
-    try testing.expectEqual(4, @intFromEnum(backend.WindowState.attention));
+    try testing.expectEqual(0, @backingInt(backend.WindowState.iconified));
+    try testing.expectEqual(1, @backingInt(backend.WindowState.maximized));
+    try testing.expectEqual(2, @backingInt(backend.WindowState.restored));
+    try testing.expectEqual(3, @backingInt(backend.WindowState.focused));
+    try testing.expectEqual(4, @backingInt(backend.WindowState.attention));
 
     // And the modifier bits are `Mods` bit for bit.
     try testing.expectEqual(keys.Mods{ .shift = true }, modsFrom(1));
@@ -2301,7 +2302,7 @@ test "the DOM counts its buttons in a different order" {
     try testing.expectEqual(keys.MouseButton.right, buttonFrom(2));
     try testing.expectEqual(keys.MouseButton.button_4, buttonFrom(3));
     try testing.expectEqual(keys.MouseButton.button_5, buttonFrom(4));
-    try testing.expectEqual(@as(u8, 9), @intFromEnum(buttonFrom(9)));
+    try testing.expectEqual(@as(u8, 9), @backingInt(buttonFrom(9)));
 }
 
 test "a wheel's pixels, lines and pages are all notches" {

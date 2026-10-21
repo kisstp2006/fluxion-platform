@@ -118,7 +118,7 @@ test "a window made to share another's context draws with the other's textures" 
     };
     defer second.destroy();
 
-    const apientry: std.builtin.CallingConvention = if (@import("builtin").os.tag == .windows) .winapi else .c;
+    const apientry: std.lang.CallingConvention = if (@import("builtin").target.os.tag == .windows) .winapi else .c;
     const GenTextures = *const fn (i32, *u32) callconv(apientry) void;
     const IsTexture = *const fn (u32) callconv(apientry) u8;
     const BindTexture = *const fn (u32, u32) callconv(apientry) void;

@@ -162,7 +162,7 @@ test "a stale window refuses every cursor call rather than crashing" {
     var ctx = try Context.init(testing.allocator, .{ .select = .{ .only = .none } });
     defer ctx.deinit();
 
-    const stale: Window = .{ .ctx = &ctx, .id = @enumFromInt(999) };
+    const stale: Window = .{ .ctx = &ctx, .id = @fromBackingInt(999) };
 
     try testing.expectError(error.Unavailable, stale.setCursorMode(.disabled));
     try testing.expectError(error.Unavailable, stale.setCursorPos(0, 0));
@@ -182,7 +182,7 @@ test "a failed mode change leaves the mode alone" {
     // This backend refuses everything, so it is the one place a failure is
     // certain - and the thing to check is that the library did not record a
     // mode the system never entered.
-    const stale: Window = .{ .ctx = &ctx, .id = @enumFromInt(1) };
+    const stale: Window = .{ .ctx = &ctx, .id = @fromBackingInt(1) };
     try testing.expectError(error.Unavailable, stale.setCursorMode(.disabled));
     try testing.expectEqual(cursor.Mode.normal, stale.cursorMode());
 }

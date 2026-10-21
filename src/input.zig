@@ -178,9 +178,9 @@ pub const State = struct {
 
 fn keyEvent(which: keys.Key, action: keys.Action) event.Event {
     return .{ .key = .{
-        .window = @enumFromInt(1),
+        .window = @fromBackingInt(1),
         .key = which,
-        .scancode = @enumFromInt(0),
+        .scancode = @fromBackingInt(0),
         .action = action,
         .mods = .none,
     } };
@@ -250,13 +250,13 @@ test "losing focus lets go of everything" {
 
     // The classic bug this prevents: alt-tab away while holding W, and the
     // camera keeps moving forever.
-    state.apply(.{ .focus = .{ .window = @enumFromInt(1), .value = false } });
+    state.apply(.{ .focus = .{ .window = @fromBackingInt(1), .value = false } });
     try testing.expect(!state.key(.w));
     try testing.expect(!state.key(.left_shift));
 
     // Gaining focus does not restore it - the program has no idea what is
     // still held, and guessing would be worse.
-    state.apply(.{ .focus = .{ .window = @enumFromInt(1), .value = true } });
+    state.apply(.{ .focus = .{ .window = @fromBackingInt(1), .value = true } });
     try testing.expect(!state.key(.w));
 }
 
@@ -265,7 +265,7 @@ test "a key with no place in the table is ignored rather than crashing" {
     state.apply(keyEvent(.unknown, .press));
     try testing.expect(!state.key(.unknown));
 
-    const far: keys.Key = @enumFromInt(9000);
+    const far: keys.Key = @fromBackingInt(9000);
     state.apply(keyEvent(far, .press));
     try testing.expect(!state.key(far));
 }
@@ -273,11 +273,11 @@ test "a key with no place in the table is ignored rather than crashing" {
 test "buttons and the cursor follow the pointer events" {
     var state: State = .{};
 
-    state.apply(.{ .cursor = .{ .window = @enumFromInt(1), .x = 12, .y = 34, .dx = 0, .dy = 0 } });
+    state.apply(.{ .cursor = .{ .window = @fromBackingInt(1), .x = 12, .y = 34, .dx = 0, .dy = 0 } });
     try testing.expectEqual([2]f64{ 12, 34 }, state.cursor());
 
     state.apply(.{ .mouse_button = .{
-        .window = @enumFromInt(1),
+        .window = @fromBackingInt(1),
         .button = .left,
         .action = .press,
         .mods = .none,
@@ -293,7 +293,7 @@ test "buttons and the cursor follow the pointer events" {
 test "scroll accumulates rather than reporting a delta" {
     var state: State = .{};
     const one: event.Event = .{ .scroll = .{
-        .window = @enumFromInt(1),
+        .window = @fromBackingInt(1),
         .x = 0,
         .y = 1,
         .mods = .none,
@@ -306,14 +306,14 @@ test "scroll accumulates rather than reporting a delta" {
 test "modifiers come from whichever event was last" {
     var state: State = .{};
     state.apply(.{ .key = .{
-        .window = @enumFromInt(1),
+        .window = @fromBackingInt(1),
         .key = .a,
-        .scancode = @enumFromInt(0),
+        .scancode = @fromBackingInt(0),
         .action = .press,
         .mods = .{ .control = true },
     } });
     try testing.expectEqual(keys.Mods{ .control = true }, state.mods);
 
-    state.apply(.{ .focus = .{ .window = @enumFromInt(1), .value = false } });
+    state.apply(.{ .focus = .{ .window = @fromBackingInt(1), .value = false } });
     try testing.expectEqual(keys.Mods.none, state.mods);
 }

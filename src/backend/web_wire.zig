@@ -260,27 +260,27 @@ test "the floats are aligned, so the glue can write them in one access" {
 }
 
 test "the event kinds are the numbers the glue sends" {
-    try testing.expectEqual(1, @intFromEnum(Kind.key));
-    try testing.expectEqual(2, @intFromEnum(Kind.char));
-    try testing.expectEqual(3, @intFromEnum(Kind.button));
-    try testing.expectEqual(4, @intFromEnum(Kind.cursor));
-    try testing.expectEqual(5, @intFromEnum(Kind.scroll));
-    try testing.expectEqual(6, @intFromEnum(Kind.enter));
-    try testing.expectEqual(7, @intFromEnum(Kind.focus));
-    try testing.expectEqual(8, @intFromEnum(Kind.resize));
-    try testing.expectEqual(9, @intFromEnum(Kind.visibility));
-    try testing.expectEqual(10, @intFromEnum(Kind.maximize));
-    try testing.expectEqual(11, @intFromEnum(Kind.preedit));
-    try testing.expectEqual(12, @intFromEnum(Kind.drop_begin));
-    try testing.expectEqual(13, @intFromEnum(Kind.drop_file));
-    try testing.expectEqual(14, @intFromEnum(Kind.surface_lost));
-    try testing.expectEqual(15, @intFromEnum(Kind.surface_created));
-    try testing.expectEqual(16, @intFromEnum(Kind.dialog_begin));
-    try testing.expectEqual(17, @intFromEnum(Kind.dialog_file));
-    try testing.expectEqual(18, @intFromEnum(Kind.safe_area));
-    try testing.expectEqual(19, @intFromEnum(Kind.touch));
-    try testing.expectEqual(20, @intFromEnum(Kind.text_edited));
-    try testing.expectEqual(21, @intFromEnum(Kind.text_done));
+    try testing.expectEqual(1, @backingInt(Kind.key));
+    try testing.expectEqual(2, @backingInt(Kind.char));
+    try testing.expectEqual(3, @backingInt(Kind.button));
+    try testing.expectEqual(4, @backingInt(Kind.cursor));
+    try testing.expectEqual(5, @backingInt(Kind.scroll));
+    try testing.expectEqual(6, @backingInt(Kind.enter));
+    try testing.expectEqual(7, @backingInt(Kind.focus));
+    try testing.expectEqual(8, @backingInt(Kind.resize));
+    try testing.expectEqual(9, @backingInt(Kind.visibility));
+    try testing.expectEqual(10, @backingInt(Kind.maximize));
+    try testing.expectEqual(11, @backingInt(Kind.preedit));
+    try testing.expectEqual(12, @backingInt(Kind.drop_begin));
+    try testing.expectEqual(13, @backingInt(Kind.drop_file));
+    try testing.expectEqual(14, @backingInt(Kind.surface_lost));
+    try testing.expectEqual(15, @backingInt(Kind.surface_created));
+    try testing.expectEqual(16, @backingInt(Kind.dialog_begin));
+    try testing.expectEqual(17, @backingInt(Kind.dialog_file));
+    try testing.expectEqual(18, @backingInt(Kind.safe_area));
+    try testing.expectEqual(19, @backingInt(Kind.touch));
+    try testing.expectEqual(20, @backingInt(Kind.text_edited));
+    try testing.expectEqual(21, @backingInt(Kind.text_done));
 }
 
 test "a text field's kind and look are laid out the way the glue reads them" {

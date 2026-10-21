@@ -128,7 +128,7 @@ pub const Backend = struct {
 
             var name_buf: [24]u8 = undefined;
             // The NDK will not say what it is called, so the id is the name.
-            const name = std.fmt.bufPrint(&name_buf, "Controller {d}", .{device_id}) catch "Controller";
+            const name = std.mem.print(&name_buf, "Controller {d}", .{device_id}) catch "Controller";
             devices[index].setName(name);
             // SDL's identifier for a controller it knows only through Android.
             devices[index].guid = "616e64726f696400000000000000000".* ++ "0".*;
@@ -231,14 +231,14 @@ fn remap(device: *gamepad.Device) void {
     var state: gamepad.State = .{};
     const raw = device.raw;
 
-    state.axes[@intFromEnum(gamepad.Axis.left_x)] = raw.axes[0];
-    state.axes[@intFromEnum(gamepad.Axis.left_y)] = raw.axes[1];
-    state.axes[@intFromEnum(gamepad.Axis.right_x)] = raw.axes[2];
-    state.axes[@intFromEnum(gamepad.Axis.right_y)] = raw.axes[3];
+    state.axes[@backingInt(gamepad.Axis.left_x)] = raw.axes[0];
+    state.axes[@backingInt(gamepad.Axis.left_y)] = raw.axes[1];
+    state.axes[@backingInt(gamepad.Axis.right_x)] = raw.axes[2];
+    state.axes[@backingInt(gamepad.Axis.right_y)] = raw.axes[3];
     // A trigger axis on Android already reads zero to one, unlike a stick, so
     // the raw form is the one that had to be shifted rather than this one.
-    state.axes[@intFromEnum(gamepad.Axis.left_trigger)] = (raw.axes[6] + 1) / 2;
-    state.axes[@intFromEnum(gamepad.Axis.right_trigger)] = (raw.axes[7] + 1) / 2;
+    state.axes[@backingInt(gamepad.Axis.left_trigger)] = (raw.axes[6] + 1) / 2;
+    state.axes[@backingInt(gamepad.Axis.right_trigger)] = (raw.axes[7] + 1) / 2;
 
     const buttons = [_]gamepad.Button{
         .a,     .b,          .x,           .y,
@@ -246,18 +246,18 @@ fn remap(device: *gamepad.Device) void {
         .guide, .left_thumb, .right_thumb,
     };
     for (buttons, 0..) |which, index| {
-        state.buttons[@intFromEnum(which)] = raw.buttons[index];
+        state.buttons[@backingInt(which)] = raw.buttons[index];
     }
 
     // A pad with digital triggers reports them as L2 and R2 rather than as an
     // axis, and a program reading the axis should still see them.
-    if (raw.buttons[11]) state.axes[@intFromEnum(gamepad.Axis.left_trigger)] = 1;
-    if (raw.buttons[12]) state.axes[@intFromEnum(gamepad.Axis.right_trigger)] = 1;
+    if (raw.buttons[11]) state.axes[@backingInt(gamepad.Axis.left_trigger)] = 1;
+    if (raw.buttons[12]) state.axes[@backingInt(gamepad.Axis.right_trigger)] = 1;
 
-    state.buttons[@intFromEnum(gamepad.Button.dpad_up)] = raw.hats[0].up;
-    state.buttons[@intFromEnum(gamepad.Button.dpad_right)] = raw.hats[0].right;
-    state.buttons[@intFromEnum(gamepad.Button.dpad_down)] = raw.hats[0].down;
-    state.buttons[@intFromEnum(gamepad.Button.dpad_left)] = raw.hats[0].left;
+    state.buttons[@backingInt(gamepad.Button.dpad_up)] = raw.hats[0].up;
+    state.buttons[@backingInt(gamepad.Button.dpad_right)] = raw.hats[0].right;
+    state.buttons[@backingInt(gamepad.Button.dpad_down)] = raw.hats[0].down;
+    state.buttons[@backingInt(gamepad.Button.dpad_left)] = raw.hats[0].left;
 
     device.state = state;
     device.mapped = true;

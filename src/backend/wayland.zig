@@ -32,6 +32,7 @@
 //! then has to present to.
 
 const std = @import("std");
+const fx_meta = @import("../fx_meta.zig");
 const builtin = @import("builtin");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
@@ -65,8 +66,8 @@ const Error = platform.Error;
 
 /// Where a compositor can be reached. Elsewhere the file still compiles - the
 /// protocol descriptors are ordinary data - and `open` refuses.
-pub const has_display = switch (builtin.os.tag) {
-    .linux, .freebsd, .netbsd, .openbsd, .dragonfly, .illumos => !builtin.abi.isAndroid(),
+pub const has_display = switch (builtin.target.os.tag) {
+    .linux, .freebsd, .netbsd, .openbsd, .dragonfly, .illumos => !builtin.target.abi.isAndroid(),
     else => false,
 };
 
@@ -217,7 +218,7 @@ const CoreInterfaces = struct {
     /// aligned here, where it is known what it points at.
     fn load(lib: *dyn.Library) ?CoreInterfaces {
         var self: CoreInterfaces = undefined;
-        inline for (@typeInfo(CoreInterfaces).@"struct".fields) |field| {
+        inline for (fx_meta.structFields(@typeInfo(CoreInterfaces).@"struct")) |field| {
             const raw: *const anyopaque = @ptrCast(lib.get(field.name.ptr) orelse return null);
             @field(self, field.name) = @ptrCast(@alignCast(raw));
         }
@@ -782,7 +783,7 @@ const Impl = struct {
     /// Every `wl_output` the compositor has announced, in the order it
     /// announced them. Kept up to date by the registry listener rather than
     /// asked for: Wayland pushes this and has no call to ask.
-    outputs: std.ArrayListUnmanaged(*Output) = .empty,
+    outputs: std.ArrayList(*Output) = .empty,
 
     /// Controllers. Not a Wayland idea at all - the same kernel devices the
     /// X11 backend reads, through the same code.
@@ -804,7 +805,7 @@ const Impl = struct {
     wl_egl_lib: ?dyn.Library = null,
     we: ?WaylandEgl = null,
 
-    windows: std.AutoArrayHashMapUnmanaged(usize, *Native) = .empty,
+    windows: std.array_hash_map.Auto(usize, *Native) = .empty,
     wake: if (has_display) [2]c_int else void = if (has_display) .{ -1, -1 } else {},
 
     /// The clipboard: the seat's data device, the offers it makes, and the
@@ -823,7 +824,7 @@ const Impl = struct {
     /// The files of a drop, as they came, until `pump` makes them an event.
     dropped: ?Dropped = null,
     source: ?*Proxy = null,
-    clipboard_text: std.ArrayListUnmanaged(u8) = .empty,
+    clipboard_text: std.ArrayList(u8) = .empty,
     /// The serial of the last key or click, which a request for the clipboard
     /// has to name.
     input_serial: u32 = 0,
@@ -856,7 +857,7 @@ const Offer = struct {
 /// were handed over; `pump` turns it into an event after that.
 const Dropped = struct {
     window: event.WindowId,
-    text: std.ArrayListUnmanaged(u8) = .empty,
+    text: std.ArrayList(u8) = .empty,
     x: f64,
     y: f64,
 };
@@ -882,7 +883,7 @@ const Output = struct {
     scale: i32 = 1,
     /// The mode marked current, which is the one the display is in.
     current: monitor.VideoMode = .{},
-    modes: std.ArrayListUnmanaged(monitor.VideoMode) = .empty,
+    modes: std.ArrayList(monitor.VideoMode) = .empty,
     name_buf: [monitor.max_name_len + 1]u8 = @splat(0),
     name_len: u8 = 0,
     ready: bool = false,
@@ -1835,7 +1836,7 @@ fn addOutput(self: *Impl, registry: *Proxy, name: u32, version: u32) void {
     // shorter one would have the library call past the end of it, which is a
     // crash rather than a missing feature.
     const events: usize = @intCast(self.core.wl_output_interface.event_count);
-    if (events <= @typeInfo(OutputListener).@"struct".fields.len) {
+    if (events <= fx_meta.structFields(@typeInfo(OutputListener).@"struct").len) {
         _ = self.w.wl_proxy_add_listener(proxy, &output_listener, out);
     }
 }
@@ -1928,8 +1929,8 @@ fn onOutputDescription(data: ?*anyopaque, proxy: *Proxy, description: [*:0]const
 
 fn enumerateMonitors(
     impl: backend.Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
 ) Error!void {
     const self = cast(impl);
@@ -2373,7 +2374,7 @@ fn onKey(
         .window = native.id,
         .key = physical,
         .virtual = virtual_key.fromTyped(physical, virtual_key.typedByKeysym(self.xkb.baseSym(key))),
-        .scancode = @enumFromInt(key),
+        .scancode = @fromBackingInt(key),
         .action = if (state == state_released) .release else .press,
         .mods = self.mods,
     } });
@@ -2596,7 +2597,7 @@ fn onSurfaceEnter(data: ?*anyopaque, surface: *Proxy, output: ?*Proxy) callconv(
 
 fn enterOutput(native: *Native, output: *Proxy) void {
     forgetOutput(native, output);
-    std.mem.copyForwards(?*Proxy, native.entered[0 .. native.entered.len - 1], native.entered[1..]);
+    @memmove(native.entered[0 .. native.entered.len - 1], native.entered[1..]);
     native.entered[native.entered.len - 1] = output;
 }
 
@@ -2727,7 +2728,7 @@ fn createWindow(
     _ = w.wl_proxy_add_listener(xdg_surface, &xdg_surface_listener, self);
     _ = w.wl_proxy_add_listener(toplevel, &toplevel_listener, self);
     // Only as long as the installed library expects, as for `wl_output`.
-    if (self.core.wl_surface_interface.event_count <= @typeInfo(SurfaceListener).@"struct".fields.len) {
+    if (self.core.wl_surface_interface.event_count <= fx_meta.structFields(@typeInfo(SurfaceListener).@"struct").len) {
         _ = w.wl_proxy_add_listener(surface, &surface_listener, self);
     }
 
@@ -2950,7 +2951,7 @@ fn setClipboardText(impl: backend.Impl, text: []const u8) Error!void {
     _ = self.w.wl_display_flush(self.display);
 }
 
-fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn clipboardText(impl: backend.Impl, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     const self = cast(impl);
     if (self.data_device == null) return error.Unavailable;
     // This program's own. Asked through the compositor, the request would
@@ -3009,7 +3010,7 @@ fn exportWindow(self: *Impl, win: *Native, buffer: []u8) []const u8 {
         return "";
     }
     self.exported = exported;
-    return std.fmt.bufPrint(buffer, "wayland:{s}", .{self.export_handle[0..self.export_handle_len]}) catch "";
+    return std.mem.print(buffer, "wayland:{s}", .{self.export_handle[0..self.export_handle_len]}) catch "";
 }
 
 fn unexport(self: *Impl) void {
@@ -3032,7 +3033,7 @@ fn onExportedHandle(data: ?*anyopaque, proxy: *Proxy, handle: [*:0]const u8) cal
     self.export_handle_len = text.len;
 }
 
-fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = .{ impl, index };
     if (comptime !has_display) return error.Unavailable;
     return linux_dialog.readFile(path, out, gpa);
@@ -3054,7 +3055,7 @@ fn answerDialog(self: *Impl) void {
 /// Have the clipboard's owner write it down a pipe, and read until the owner
 /// closes it - or until it goes quiet for longer than `clipboard.timeout_ms`,
 /// which leaves nothing rather than half.
-fn receive(self: *Impl, offer: *Proxy, mime: [:0]const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn receive(self: *Impl, offer: *Proxy, mime: [:0]const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     if (comptime !has_display) return;
     var fds: [2]c_int = .{ -1, -1 };
     if (c.pipe(&fds) != 0) return error.Unavailable;
@@ -3343,7 +3344,7 @@ fn createVulkanSurface(
 }
 
 fn sendTitle(self: *Impl, toplevel: *Proxy, title: []const u8) Error!void {
-    const zeroed = self.gpa.dupeZ(u8, title) catch return error.OutOfMemory;
+    const zeroed = self.gpa.dupeSentinel(u8, title, 0) catch return error.OutOfMemory;
     defer self.gpa.free(zeroed);
 
     var args = [_]WlArgument{.{ .s = zeroed.ptr }};
@@ -3836,35 +3837,35 @@ test "a listener is one function pointer per event, in order" {
 
     try testing.expectEqual(
         @as(usize, @intCast(xdg_toplevel_interface.event_count)),
-        @typeInfo(ToplevelListener).@"struct".fields.len,
+        fx_meta.structFields(@typeInfo(ToplevelListener).@"struct").len,
     );
     try testing.expectEqual(
         @as(usize, @intCast(xdg_surface_interface.event_count)),
-        @typeInfo(XdgSurfaceListener).@"struct".fields.len,
+        fx_meta.structFields(@typeInfo(XdgSurfaceListener).@"struct").len,
     );
     try testing.expectEqual(
         @as(usize, @intCast(xdg_wm_base_interface.event_count)),
-        @typeInfo(WmBaseListener).@"struct".fields.len,
+        fx_meta.structFields(@typeInfo(WmBaseListener).@"struct").len,
     );
 
     // The core ones are the library's own descriptors, so their lengths come
     // from wayland.xml rather than from anything here.
-    try testing.expectEqual(@as(usize, 2), @typeInfo(RegistryListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 2), @typeInfo(SeatListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 6), @typeInfo(KeyboardListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 11), @typeInfo(PointerListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 6), @typeInfo(DataDeviceListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 3), @typeInfo(DataOfferListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 6), @typeInfo(DataSourceListener).@"struct".fields.len);
-    try testing.expectEqual(@as(usize, 4), @typeInfo(SurfaceListener).@"struct".fields.len);
+    try testing.expectEqual(@as(usize, 2), fx_meta.structFields(@typeInfo(RegistryListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 2), fx_meta.structFields(@typeInfo(SeatListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 6), fx_meta.structFields(@typeInfo(KeyboardListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 11), fx_meta.structFields(@typeInfo(PointerListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 6), fx_meta.structFields(@typeInfo(DataDeviceListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 3), fx_meta.structFields(@typeInfo(DataOfferListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 6), fx_meta.structFields(@typeInfo(DataSourceListener).@"struct").len);
+    try testing.expectEqual(@as(usize, 4), fx_meta.structFields(@typeInfo(SurfaceListener).@"struct").len);
     buildPointerInterfaces(fakeCore());
     try testing.expectEqual(
         @as(usize, @intCast(locked_pointer_interface.event_count)),
-        @typeInfo(LockedListener).@"struct".fields.len,
+        fx_meta.structFields(@typeInfo(LockedListener).@"struct").len,
     );
 
     // And every entry is a pointer, so the struct is the flat array C expects.
-    inline for (@typeInfo(PointerListener).@"struct".fields) |field| {
+    inline for (fx_meta.structFields(@typeInfo(PointerListener).@"struct")) |field| {
         try testing.expectEqual(@sizeOf(usize), @sizeOf(field.type));
     }
 }
@@ -3874,7 +3875,7 @@ fn fakeNative(self: *Impl, toplevel: *Proxy) Native {
         .surface = @ptrFromInt(0x1000),
         .xdg_surface = @ptrFromInt(0x2000),
         .toplevel = toplevel,
-        .id = @enumFromInt(5),
+        .id = @fromBackingInt(5),
         .impl = self,
         .width = 640,
         .height = 480,
@@ -3938,8 +3939,8 @@ test "the compositor maximising and restoring the window comes out as events" {
 }
 
 test "every shape has theme names, old and new, with the best first" {
-    inline for (@typeInfo(cursor_mod.Shape).@"enum".fields) |field| {
-        const shape: cursor_mod.Shape = @enumFromInt(field.value);
+    inline for (fx_meta.enumFields(@typeInfo(cursor_mod.Shape).@"enum")) |field| {
+        const shape: cursor_mod.Shape = @fromBackingInt(field.value);
         const names = themeNames(shape);
         try testing.expect(names.len > 0);
         for (names) |name| try testing.expect(std.mem.span(name).len > 0);
@@ -4046,7 +4047,7 @@ test "a window completes the xdg-shell handshake with a real compositor" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
 
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(7), .{
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(7), .{
         .title = "fluxion-platform handshake test",
         .width = 320,
         .height = 240,
@@ -4080,7 +4081,7 @@ test "a drop's files are an event of the pump after it, wherever the drop was di
     var queue: backend.Queue = .init(testing.allocator);
     defer queue.deinit();
 
-    var dropped: Dropped = .{ .window = @enumFromInt(3), .x = 12.5, .y = 7 };
+    var dropped: Dropped = .{ .window = @fromBackingInt(3), .x = 12.5, .y = 7 };
     try dropped.text.appendSlice(self.gpa, "file:///tmp/one.png\r\nfile:///tmp/two%20words.txt\r\n");
     self.dropped = dropped;
     try vtable.pump(impl, &queue);
@@ -4090,7 +4091,7 @@ test "a drop's files are an event of the pump after it, wherever the drop was di
         if (ev == .drop) got = ev.drop;
     }
     const drop = got orelse return error.NoEventArrived;
-    try testing.expectEqual(@as(event.WindowId, @enumFromInt(3)), drop.window);
+    try testing.expectEqual(@as(event.WindowId, @fromBackingInt(3)), drop.window);
     try testing.expectEqual(@as(usize, 2), drop.paths.len);
     try testing.expectEqualStrings("/tmp/one.png", drop.paths[0]);
     try testing.expectEqualStrings("/tmp/two words.txt", drop.paths[1]);

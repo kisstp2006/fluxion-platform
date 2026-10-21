@@ -145,7 +145,7 @@ pub const SwapInterval = enum(i32) {
     adaptive = -1,
 
     pub fn toInt(self: SwapInterval) i32 {
-        return @intFromEnum(self);
+        return @backingInt(self);
     }
 };
 
@@ -216,11 +216,11 @@ test "a config prints as a person would describe one" {
     var buf: [128]u8 = undefined;
     try testing.expectEqualStrings(
         "OpenGL 3.3 core r8g8b8a8 d24 s8",
-        try std.fmt.bufPrint(&buf, "{f}", .{Config{}}),
+        try std.mem.print(&buf, "{f}", .{Config{}}),
     );
     try testing.expectEqualStrings(
         "OpenGL ES 3.0 r8g8b8a8 d24 s8 x4 srgb",
-        try std.fmt.bufPrint(&buf, "{f}", .{Config{
+        try std.mem.print(&buf, "{f}", .{Config{
             .api = .opengl_es,
             .major = 3,
             .minor = 0,

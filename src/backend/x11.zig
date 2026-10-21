@@ -53,8 +53,8 @@ const Error = platform.Error;
 
 /// Where an X server can be reached. Elsewhere the file still compiles - the
 /// struct layouts and the keycode table are ordinary data - and `open` refuses.
-pub const has_display = switch (builtin.os.tag) {
-    .linux, .freebsd, .netbsd, .openbsd, .dragonfly, .illumos => !builtin.abi.isAndroid(),
+pub const has_display = switch (builtin.target.os.tag) {
+    .linux, .freebsd, .netbsd, .openbsd, .dragonfly, .illumos => !builtin.target.abi.isAndroid(),
     else => false,
 };
 
@@ -898,7 +898,7 @@ const Impl = struct {
     preedit: text_mod.Preedit = .{},
     /// Every live window, so that an X event carrying a `Window` can be turned
     /// back into the id the program knows it by.
-    windows: std.AutoArrayHashMapUnmanaged(Window, *Native) = .empty,
+    windows: std.array_hash_map.Auto(Window, *Native) = .empty,
     /// Written to by `post` and read by `wait`, so a thread that is not the
     /// event thread can wake one that is sleeping. X itself has no call for
     /// this that is safe to make from another thread.
@@ -908,7 +908,7 @@ const Impl = struct {
     selection: ?Selection = null,
     /// What this program copied, served to whoever asks until another program
     /// takes the clipboard.
-    clipboard_text: std.ArrayListUnmanaged(u8) = .empty,
+    clipboard_text: std.ArrayList(u8) = .empty,
     owns_clipboard: bool = false,
 
     /// Files dragged in from other programs: see `Dnd`.
@@ -1444,7 +1444,7 @@ fn setWindowTitle(self: *Impl, window: Window, title: []const u8) Error!void {
         @intCast(title.len),
     );
 
-    const zeroed = self.gpa.dupeZ(u8, title) catch return error.OutOfMemory;
+    const zeroed = self.gpa.dupeSentinel(u8, title, 0) catch return error.OutOfMemory;
     defer self.gpa.free(zeroed);
     _ = self.x.XStoreName(self.display, window, zeroed.ptr);
     _ = self.x.XFlush(self.display);
@@ -1824,8 +1824,8 @@ fn setSize(impl: backend.Impl, native: backend.NativeWindow, width: u32, height:
 
 fn enumerateMonitors(
     impl: backend.Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
 ) Error!void {
     const self = cast(impl);
@@ -2638,7 +2638,7 @@ fn dropArrived(self: *Impl, native: *Native, notice: *const XSelectionEvent, que
     const dnd = &self.dnd;
     if (notice.selection != dnd.selection or dnd.source == 0 or native.window != dnd.target) return;
     defer dnd.forget();
-    var text: std.ArrayListUnmanaged(u8) = .empty;
+    var text: std.ArrayList(u8) = .empty;
     defer text.deinit(self.gpa);
     const read = notice.property != 0 and (try readProperty(self, native.window, notice.property, &text, self.gpa)) != null;
     const paths = if (read) try uri_list.paths(self.answers.allocator(), text.items) else &.{};
@@ -2838,7 +2838,7 @@ fn translate(self: *Impl, ev: *XEvent, queue: *backend.Queue) Error!void {
                 .window = id,
                 .key = physical,
                 .virtual = virtual_key.fromTyped(physical, virtual_key.typedByKeysym(baseKeysym(self, &ev.xkey))),
-                .scancode = @enumFromInt(ev.xkey.keycode),
+                .scancode = @fromBackingInt(ev.xkey.keycode),
                 .action = if (down) .press else .release,
                 .mods = modsFromState(ev.xkey.state),
             } });
@@ -2871,7 +2871,7 @@ fn translate(self: *Impl, ev: *XEvent, queue: *backend.Queue) Error!void {
                 // buttons start two lower than their X numbers.
                 8 => .button_4,
                 9 => .button_5,
-                else => @enumFromInt(@as(u8, @intCast(@min(b, 255)))),
+                else => @fromBackingInt(@as(u8, @intCast(@min(b, 255)))),
             };
             const x: f64 = @floatFromInt(ev.xbutton.x);
             const y: f64 = @floatFromInt(ev.xbutton.y);
@@ -3153,7 +3153,7 @@ fn setClipboardText(impl: backend.Impl, text: []const u8) Error!void {
     if (!self.owns_clipboard) return error.Unavailable;
 }
 
-fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn clipboardText(impl: backend.Impl, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     const self = cast(impl);
     const selection = try selectionOf(self);
     const owner = self.x.XGetSelectionOwner(self.display, selection.clipboard);
@@ -3162,7 +3162,7 @@ fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allo
 
     if (try convert(self, selection, self.utf8_string, out, gpa)) return;
     // An owner from before UTF-8 offers Latin-1 and nothing else.
-    var latin1: std.ArrayListUnmanaged(u8) = .empty;
+    var latin1: std.ArrayList(u8) = .empty;
     defer latin1.deinit(gpa);
     if (try convert(self, selection, xa_string, &latin1, gpa)) try clipboard.appendLatin1(gpa, out, latin1.items);
 }
@@ -3176,7 +3176,7 @@ fn hasClipboardText(impl: backend.Impl) bool {
     if (owner == selection.window) return self.clipboard_text.items.len > 0;
     if (owner == 0) return false;
 
-    var listed: std.ArrayListUnmanaged(u8) = .empty;
+    var listed: std.ArrayList(u8) = .empty;
     defer listed.deinit(self.gpa);
     const answered = convert(self, selection, selection.targets, &listed, self.gpa) catch return false;
     if (!answered) return false;
@@ -3197,13 +3197,13 @@ fn showFileDialog(impl: backend.Impl, gpa: Allocator, request: backend.DialogReq
     if (self.dialog != null) return error.Unavailable;
     var parent: [32]u8 = undefined;
     const handle = if (request.owner) |native|
-        std.fmt.bufPrint(&parent, "x11:{x}", .{castWindow(native).window}) catch ""
+        std.mem.print(&parent, "x11:{x}", .{castWindow(native).window}) catch ""
     else
         "";
     self.dialog = try linux_dialog.Dialog.start(gpa, request, handle, self.wake[1]);
 }
 
-fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = .{ impl, index };
     if (comptime !has_display) return error.Unavailable;
     return linux_dialog.readFile(path, out, gpa);
@@ -3225,7 +3225,7 @@ fn convert(
     self: *Impl,
     selection: *const Selection,
     target: Atom,
-    out: *std.ArrayListUnmanaged(u8),
+    out: *std.ArrayList(u8),
     gpa: Allocator,
 ) Error!bool {
     var ev: XEvent = undefined;
@@ -3288,7 +3288,7 @@ fn readProperty(
     self: *Impl,
     window: Window,
     property: Atom,
-    out: *std.ArrayListUnmanaged(u8),
+    out: *std.ArrayList(u8),
     gpa: Allocator,
 ) Error!?Atom {
     var kind: Atom = 0;
@@ -3615,7 +3615,7 @@ test "a key sent to the window comes back out as text" {
     defer vtable.deinit(impl, testing.allocator);
 
     const self = cast(impl);
-    const id: event.WindowId = @enumFromInt(7);
+    const id: event.WindowId = @fromBackingInt(7);
 
     const native = try vtable.createWindow(impl, testing.allocator, id, .{
         .title = "fluxion-platform text test",
@@ -3689,7 +3689,7 @@ test "a key sent to the window comes back out as text" {
 test "the core cursor font has the new shapes, and still has no diagonals" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(10), .{
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(10), .{
         .title = "fluxion-platform cursor test",
         .width = 320,
         .height = 240,
@@ -3727,7 +3727,7 @@ test "an icon is every size at once, as the window manager's own property" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(11), .{
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(11), .{
         .title = "fluxion-platform icon test",
         .width = 320,
         .height = 240,
@@ -3806,7 +3806,7 @@ test "a second click soon and near is a double click, by the server's clock" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(9), .{
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(9), .{
         .title = "fluxion-platform click test",
         .width = 320,
         .height = 240,
@@ -3862,7 +3862,7 @@ test "a client message sent to the window comes back out as an event" {
     defer vtable.deinit(impl, testing.allocator);
 
     const self = cast(impl);
-    const id: event.WindowId = @enumFromInt(42);
+    const id: event.WindowId = @fromBackingInt(42);
 
     const native = try vtable.createWindow(impl, testing.allocator, id, .{
         .title = "fluxion-platform pump test",
@@ -3966,7 +3966,7 @@ test "files dragged in from another program are a drop where they were let go, a
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const id: event.WindowId = @enumFromInt(7);
+    const id: event.WindowId = @fromBackingInt(7);
     const target = try hiddenTestWindow(impl, id);
     defer vtable.destroyWindow(impl, testing.allocator, target);
     var queue: backend.Queue = .init(testing.allocator);
@@ -4030,7 +4030,7 @@ test "a drag that offers no files is refused, and its drop is no event" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const target = try hiddenTestWindow(impl, @enumFromInt(8));
+    const target = try hiddenTestWindow(impl, @fromBackingInt(8));
     defer vtable.destroyWindow(impl, testing.allocator, target);
     var queue: backend.Queue = .init(testing.allocator);
     defer queue.deinit();
@@ -4087,7 +4087,7 @@ test "the window manager minimising and maximising the window comes out as event
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const id: event.WindowId = @enumFromInt(6);
+    const id: event.WindowId = @fromBackingInt(6);
     const win = try hiddenTestWindow(impl, id);
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
@@ -4121,7 +4121,7 @@ test "a keyboard grab is not focus, and focus decides whether the pointer is hel
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const id: event.WindowId = @enumFromInt(7);
+    const id: event.WindowId = @fromBackingInt(7);
     const win = try hiddenTestWindow(impl, id);
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);

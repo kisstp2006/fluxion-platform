@@ -61,16 +61,16 @@ const clipboard_mod = @import("backend/clipboard.zig");
 /// sized there, and importing it anyway would fail the build for a program
 /// that only wanted `Key`. The web backend is the other way round: its calls
 /// are imports only a page can satisfy, so it is imported only for one.
-const posix_desktop = switch (builtin.os.tag) {
-    .linux, .freebsd, .netbsd, .openbsd, .dragonfly, .illumos => !builtin.abi.isAndroid(),
+const posix_desktop = switch (builtin.target.os.tag) {
+    .linux, .freebsd, .netbsd, .openbsd, .dragonfly, .illumos => !builtin.target.abi.isAndroid(),
     else => false,
 };
 
 const none = @import("backend/none.zig");
-const win32 = if (builtin.os.tag == .windows) @import("backend/win32.zig") else void;
+const win32 = if (builtin.target.os.tag == .windows) @import("backend/win32.zig") else void;
 const x11 = if (posix_desktop) @import("backend/x11.zig") else void;
 const wayland = if (posix_desktop) @import("backend/wayland.zig") else void;
-const android = if (builtin.abi.isAndroid()) @import("backend/android.zig") else void;
+const android = if (builtin.target.abi.isAndroid()) @import("backend/android.zig") else void;
 // The one backend that needs no loader at all: its calls are WebAssembly
 // imports, resolved by the page before the module runs.
 const web = if (platform.is_web) @import("backend/web.zig") else void;
@@ -93,7 +93,7 @@ queue: backend_mod.Queue,
 
 /// Every live window, by id. Sparse: destroying one leaves a hole rather than
 /// renumbering, so an id already handed out never comes to mean another window.
-windows: std.AutoArrayHashMapUnmanaged(event.WindowId, Window.Entry) = .empty,
+windows: std.array_hash_map.Auto(event.WindowId, Window.Entry) = .empty,
 next_id: u32 = 1,
 
 /// What is held down right now, kept up to date by `pump`. See `input`.
@@ -106,10 +106,10 @@ state: input.State = .{},
 /// What was attached the last time anyone asked. Rebuilt by `refreshMonitors`,
 /// and by `monitors` the first time it is called - so a program that never asks
 /// never pays for the round trip.
-monitor_list: std.ArrayListUnmanaged(monitor.Monitor) = .empty,
+monitor_list: std.ArrayList(monitor.Monitor) = .empty,
 /// Every mode of every monitor, in one array that each monitor's `modes` slices
 /// into. See the vtable's `enumerateMonitors` for why it is separate.
-monitor_modes: std.ArrayListUnmanaged(monitor.VideoMode) = .empty,
+monitor_modes: std.ArrayList(monitor.VideoMode) = .empty,
 monitors_known: bool = false,
 /// Whether the program keeps the screen on: see `setKeepAwake`.
 keep_awake: bool = false,
@@ -123,12 +123,12 @@ pads: [gamepad_mod.max_devices]gamepad_mod.Device = @splat(.{}),
 mappings: gamepad_mod.Store = .{},
 
 /// What `clipboardText` last read, kept so its answer needs no freeing.
-clipboard: std.ArrayListUnmanaged(u8) = .empty,
+clipboard: std.ArrayList(u8) = .empty,
 
 next_dialog: u32 = 1,
 /// The paths of the last `.file_dialog` answer, kept past the pump it came in
 /// for `chosenFile`.
-chosen: std.ArrayListUnmanaged([]u8) = .empty,
+chosen: std.ArrayList([]u8) = .empty,
 
 /// Open the windowing system.
 ///
@@ -160,10 +160,10 @@ pub fn init(gpa: Allocator, options: Options) Error!Context {
 /// A program that keeps its backends in a registry registers these by `name`.
 pub fn opener(which: platform.Backend) ?backend_mod.Opener {
     return switch (which) {
-        .win32 => if (builtin.os.tag == .windows) .{ .name = "win32", .vtable = &win32.vtable, .open = win32.open } else null,
+        .win32 => if (builtin.target.os.tag == .windows) .{ .name = "win32", .vtable = &win32.vtable, .open = win32.open } else null,
         .wayland => if (posix_desktop) .{ .name = "wayland", .vtable = &wayland.vtable, .open = wayland.open } else null,
         .x11 => if (posix_desktop) .{ .name = "x11", .vtable = &x11.vtable, .open = x11.open } else null,
-        .android => if (builtin.abi.isAndroid()) .{ .name = "android", .vtable = &android.vtable, .open = android.open } else null,
+        .android => if (builtin.target.abi.isAndroid()) .{ .name = "android", .vtable = &android.vtable, .open = android.open } else null,
         .web => if (platform.is_web) .{ .name = "web", .vtable = &web.vtable, .open = web.open } else null,
         .none => .{ .name = "none", .vtable = &none.vtable, .open = none.open },
         .other => null,
@@ -207,7 +207,7 @@ pub fn backend(self: *const Context) platform.Backend {
 
 /// Make a window.
 pub fn createWindow(self: *Context, desc: Window.Desc) Error!Window {
-    const id: event.WindowId = @enumFromInt(self.next_id);
+    const id: event.WindowId = @fromBackingInt(self.next_id);
     const share: ?backend_mod.NativeWindow = if (desc.share_gl_with) |other| blk: {
         if (other.ctx != self) return error.Unavailable;
         break :blk (self.windows.get(other.id) orelse return error.Unavailable).native;
@@ -490,7 +490,7 @@ fn showDialog(self: *Context, parent: ?Window, wanted: backend_mod.DialogRequest
         request.owner = (self.entry(win.id) orelse return error.Unavailable).native;
         request.window = win.id;
     }
-    request.id = @enumFromInt(self.next_dialog);
+    request.id = @fromBackingInt(self.next_dialog);
 
     try self.vtable.showFileDialog(self.impl, self.gpa, request);
     self.next_dialog = @max(1, self.next_dialog +% 1);
@@ -507,7 +507,7 @@ fn showDialog(self: *Context, parent: ?Window, wanted: backend_mod.DialogRequest
 /// and for a file that cannot be read.
 pub fn chosenFile(self: *Context, index: usize, gpa: Allocator) Error![]u8 {
     if (index >= self.chosen.items.len) return error.Unavailable;
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(gpa);
     try self.vtable.chosenFile(self.impl, index, self.chosen.items[index], &out, gpa);
     return out.toOwnedSlice(gpa);
@@ -738,7 +738,7 @@ test "a system says how long a double click and a caret's blink take, and no sys
 }
 
 test "a backend this build has not got is refused by name" {
-    const absent: platform.Backend = if (builtin.os.tag == .windows) .wayland else .win32;
+    const absent: platform.Backend = if (builtin.target.os.tag == .windows) .wayland else .win32;
     try testing.expectError(
         error.Unsupported,
         Context.init(testing.allocator, .{ .select = .{ .only = absent } }),
@@ -751,7 +751,7 @@ test "a backend with no dialog refuses one, and so does a window that is not the
 
     try testing.expectError(error.Unavailable, ctx.openFileDialog(.{ .multiple = true }));
     try testing.expectError(error.Unavailable, ctx.openFolderDialog(.{ .title = "Project" }));
-    try testing.expectError(error.Unavailable, ctx.openFileDialog(.{ .window = .{ .ctx = &ctx, .id = @enumFromInt(9) } }));
+    try testing.expectError(error.Unavailable, ctx.openFileDialog(.{ .window = .{ .ctx = &ctx, .id = @fromBackingInt(9) } }));
     try testing.expectError(error.Unavailable, ctx.openFileDialog(.{ .title = "\xFF" }));
     try testing.expectError(error.Unavailable, ctx.chosenFile(0, testing.allocator));
 }
@@ -760,7 +760,7 @@ test "an answer's paths outlive its pump, for reading afterwards" {
     var ctx = try Context.init(testing.allocator, .{ .select = .{ .only = .none } });
     defer ctx.deinit();
 
-    try ctx.queue.push(.{ .file_dialog = .{ .window = .none, .id = @enumFromInt(1), .paths = &.{ "a.png", "b.png" } } });
+    try ctx.queue.push(.{ .file_dialog = .{ .window = .none, .id = @fromBackingInt(1), .paths = &.{ "a.png", "b.png" } } });
     for (ctx.queue.items.items) |ev| {
         if (ev == .file_dialog) try ctx.keepChosen(ev.file_dialog.paths);
     }
@@ -780,7 +780,7 @@ test "an id names one window forever, even after it is destroyed" {
 
     // This backend makes no windows, so the table stays empty and an id that
     // was never handed out resolves to nothing.
-    try testing.expectEqual(@as(?Window, null), ctx.window(@enumFromInt(1)));
+    try testing.expectEqual(@as(?Window, null), ctx.window(@fromBackingInt(1)));
     try testing.expectEqual(@as(?Window, null), ctx.window(.none));
 }
 
@@ -798,7 +798,7 @@ test "every backend this build supports has an opener with its own name" {
     try testing.expectEqualStrings("none", headless.name);
     // `other` is whatever a caller supplies, and a backend of another target is not here
     try testing.expect(opener(.other) == null);
-    const absent: platform.Backend = if (builtin.os.tag == .windows) .wayland else .win32;
+    const absent: platform.Backend = if (builtin.target.os.tag == .windows) .wayland else .win32;
     try testing.expect(opener(absent) == null);
 }
 

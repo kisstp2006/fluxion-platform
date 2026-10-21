@@ -33,9 +33,9 @@ pub fn caretBlinkTime() ?u32 {
 }
 
 fn read(key: []const u8) ?u32 {
-    var where: [std.fs.max_path_bytes]u8 = undefined;
+    var where: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const path = filePath(&where) orelse return null;
-    var contents: std.ArrayListUnmanaged(u8) = .empty;
+    var contents: std.ArrayList(u8) = .empty;
     defer contents.deinit(std.heap.c_allocator);
     linux_dialog.readFile(path, &contents, std.heap.c_allocator) catch return null;
     return number(contents.items, key);
@@ -44,10 +44,10 @@ fn read(key: []const u8) ?u32 {
 fn filePath(buffer: []u8) ?[]const u8 {
     if (c.getenv("XDG_CONFIG_HOME")) |raw| {
         const config = std.mem.span(raw);
-        if (std.fs.path.isAbsolutePosix(config)) return std.fmt.bufPrint(buffer, "{s}/kdeglobals", .{config}) catch null;
+        if (std.Io.Dir.path.isAbsolutePosix(config)) return std.mem.print(buffer, "{s}/kdeglobals", .{config}) catch null;
     }
     const home = std.mem.span(c.getenv("HOME") orelse return null);
-    return std.fmt.bufPrint(buffer, "{s}/.config/kdeglobals", .{home}) catch null;
+    return std.mem.print(buffer, "{s}/.config/kdeglobals", .{home}) catch null;
 }
 
 /// A number in the `[KDE]` group, which KConfig may mark `[KDE][$i]`.
@@ -62,9 +62,9 @@ fn number(contents: []const u8, wanted: []const u8) ?u32 {
             continue;
         }
         if (!in_kde) continue;
-        const equals = std.mem.indexOfScalar(u8, line, '=') orelse continue;
+        const equals = std.mem.findScalar(u8, line, '=') orelse continue;
         var key = std.mem.trim(u8, line[0..equals], " \t");
-        if (std.mem.indexOfScalar(u8, key, '[')) |flags| key = key[0..flags];
+        if (std.mem.findScalar(u8, key, '[')) |flags| key = key[0..flags];
         if (!std.mem.eql(u8, key, wanted)) continue;
         return std.fmt.parseInt(u32, std.mem.trim(u8, line[equals + 1 ..], " \t"), 10) catch null;
     }

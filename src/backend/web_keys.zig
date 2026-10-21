@@ -25,6 +25,7 @@
 //! keyboard rather than a mistake.
 
 const std = @import("std");
+const fx_meta = @import("../fx_meta.zig");
 const testing = std.testing;
 
 const keys = @import("../keys.zig");
@@ -234,7 +235,7 @@ const rows = [_]Row{
 const map = map: {
     var list: [rows.len]struct { []const u8, Found } = undefined;
     for (rows, &list) |row, *entry| {
-        entry.* = .{ row[0], .{ .key = row[1], .scancode = @enumFromInt(row[2]) } };
+        entry.* = .{ row[0], .{ .key = row[1], .scancode = @fromBackingInt(row[2]) } };
     }
     break :map std.StaticStringMap(Found).initComptime(list);
 };
@@ -247,9 +248,9 @@ const map = map: {
 /// the arrows), and those names are the same strings as the codes, so they
 /// come through this table unchanged.
 pub fn fromCode(code: []const u8) Found {
-    if (code.len == 0) return .{ .key = .unknown, .scancode = @enumFromInt(0) };
+    if (code.len == 0) return .{ .key = .unknown, .scancode = @fromBackingInt(0) };
     if (map.get(code)) |found| return found;
-    return .{ .key = .unknown, .scancode = @enumFromInt(hashed(code)) };
+    return .{ .key = .unknown, .scancode = @fromBackingInt(hashed(code)) };
 }
 
 /// A number for a `code` the table has never heard of: FNV-1a over the name,
@@ -284,10 +285,10 @@ test "a code is a position, not a letter" {
 }
 
 test "the scancode is the USB usage" {
-    try testing.expectEqual(@as(u32, 0x070004), @intFromEnum(fromCode("KeyA").scancode));
-    try testing.expectEqual(@as(u32, 0x070029), @intFromEnum(fromCode("Escape").scancode));
-    try testing.expectEqual(@as(u32, 0x0700E0), @intFromEnum(fromCode("ControlLeft").scancode));
-    try testing.expectEqual(@as(u32, 0x0C00CD), @intFromEnum(fromCode("MediaPlayPause").scancode));
+    try testing.expectEqual(@as(u32, 0x070004), @backingInt(fromCode("KeyA").scancode));
+    try testing.expectEqual(@as(u32, 0x070029), @backingInt(fromCode("Escape").scancode));
+    try testing.expectEqual(@as(u32, 0x0700E0), @backingInt(fromCode("ControlLeft").scancode));
+    try testing.expectEqual(@as(u32, 0x0C00CD), @backingInt(fromCode("MediaPlayPause").scancode));
 }
 
 test "the duplicated keys are separate keys" {
@@ -319,7 +320,7 @@ test "a code nobody has heard of is unknown, and still distinct" {
     try testing.expectEqual(keys.Key.unknown, one.key);
     try testing.expect(one.scancode != two.scancode);
     // Never a USB usage, which fits in 24 bits.
-    try testing.expect(@intFromEnum(one.scancode) & 0x8000_0000 != 0);
+    try testing.expect(@backingInt(one.scancode) & 0x8000_0000 != 0);
     // And the same name twice is the same number twice, or a binding the
     // user made would not survive the next key press.
     try testing.expectEqual(one.scancode, fromCode("LaunchApplication9").scancode);
@@ -328,7 +329,7 @@ test "a code nobody has heard of is unknown, and still distinct" {
 test "no code at all is unknown with no scancode" {
     const nothing = fromCode("");
     try testing.expectEqual(keys.Key.unknown, nothing.key);
-    try testing.expectEqual(@as(u32, 0), @intFromEnum(nothing.scancode));
+    try testing.expectEqual(@as(u32, 0), @backingInt(nothing.scancode));
 }
 
 test "the key names a soft keyboard sends come through the same table" {
@@ -353,8 +354,8 @@ test "no two codes name the same key, apart from the two renamed ones" {
 test "every key the library names is reachable from some code" {
     // Two are not, and neither is an omission: no DOM code is `world_1` on any
     // layout, and the DOM stops at F24.
-    inline for (@typeInfo(keys.Key).@"enum".fields) |field| {
-        const key: keys.Key = @enumFromInt(field.value);
+    inline for (fx_meta.enumFields(@typeInfo(keys.Key).@"enum")) |field| {
+        const key: keys.Key = @fromBackingInt(field.value);
         if (key == .unknown or key == .world_1 or key == .f25) continue;
 
         var found = false;

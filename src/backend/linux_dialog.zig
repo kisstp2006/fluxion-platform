@@ -49,8 +49,8 @@ const c = struct {
 
 /// A chosen path's bytes, appended to `out`: what `Context.chosenFile` is on
 /// X11 and Wayland, where the answer's paths are paths. A folder is refused.
-pub fn readFile(path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
-    const path_z = try gpa.dupeZ(u8, path);
+pub fn readFile(path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
+    const path_z = try gpa.dupeSentinel(u8, path, 0);
     defer gpa.free(path_z);
     const flags: u32 = @bitCast(posix.O{ .ACCMODE = .RDONLY, .CLOEXEC = true });
     const fd = c.open(path_z, @bitCast(flags));
@@ -93,7 +93,7 @@ pub const Bus = struct {
     serial: u32 = 0,
     /// What has arrived and not been read: the message `next` last handed out
     /// is at the front until the following call.
-    buffer: std.ArrayListUnmanaged(u8) = .empty,
+    buffer: std.ArrayList(u8) = .empty,
     handed_out: usize = 0,
     name_bytes: [128]u8 = undefined,
     name_len: usize = 0,
@@ -203,7 +203,7 @@ pub const Bus = struct {
     fn next(self: *Bus, cancel: c_int, timeout_ms: c_int) Failure!dbus.Header {
         if (self.handed_out > 0) {
             const left = self.buffer.items.len - self.handed_out;
-            std.mem.copyForwards(u8, self.buffer.items[0..left], self.buffer.items[self.handed_out..]);
+            @memmove(self.buffer.items[0..left], self.buffer.items[self.handed_out..]);
             self.buffer.items.len = left;
             self.handed_out = 0;
         }
@@ -243,7 +243,7 @@ fn connectSession() ?c_int {
         return connectUnix(dbus.parseAddress(std.mem.span(list), &decoded) orelse return null);
     }
     const runtime = std.mem.span(c.getenv("XDG_RUNTIME_DIR") orelse return null);
-    const socket_path = std.fmt.bufPrint(&decoded, "{s}/bus", .{runtime}) catch return null;
+    const socket_path = std.mem.print(&decoded, "{s}/bus", .{runtime}) catch return null;
     return connectUnix(.{ .path = socket_path });
 }
 
@@ -275,7 +275,7 @@ fn connectUnix(address: dbus.Address) ?c_int {
 /// The first of the two on `$PATH`, kdialog first on a KDE desktop.
 fn findTool(buffer: *[512]u8) ?struct { portal.Tool, [:0]const u8 } {
     const desktop = std.mem.span(c.getenv("XDG_CURRENT_DESKTOP") orelse "");
-    const order: [2]portal.Tool = if (std.mem.indexOf(u8, desktop, "KDE") != null) .{ .kdialog, .zenity } else .{ .zenity, .kdialog };
+    const order: [2]portal.Tool = if (std.mem.find(u8, desktop, "KDE") != null) .{ .kdialog, .zenity } else .{ .zenity, .kdialog };
     for (order) |tool| {
         if (onPath(buffer, @tagName(tool))) |found| return .{ tool, found };
     }
@@ -286,7 +286,7 @@ pub fn onPath(buffer: *[512]u8, program: []const u8) ?[:0]const u8 {
     var dirs = std.mem.splitScalar(u8, std.mem.span(c.getenv("PATH") orelse "/usr/bin:/bin"), ':');
     while (dirs.next()) |dir| {
         if (dir.len == 0) continue;
-        const candidate = std.fmt.bufPrintZ(buffer, "{s}/{s}", .{ dir, program }) catch continue;
+        const candidate = std.mem.printSentinel(buffer, "{s}/{s}", .{ dir, program }, 0) catch continue;
         if (c.access(candidate, posix.X_OK) == 0) return candidate;
     }
     return null;
@@ -318,7 +318,7 @@ pub const Dialog = struct {
 
     thread: std.Thread = undefined,
     done: std.atomic.Value(bool) = .init(false),
-    chosen: std.ArrayListUnmanaged([]u8) = .empty,
+    chosen: std.ArrayList([]u8) = .empty,
     /// Set once the portal has taken the request: from then on its answer is
     /// the answer, even an empty one, and no tool is asked after it.
     answered: bool = false,
@@ -415,7 +415,7 @@ pub const Dialog = struct {
         const cancel_fd = self.cancel_pipe[0];
 
         var token_bytes: [48]u8 = undefined;
-        const token = std.fmt.bufPrint(&token_bytes, "fluxion{d}_{d}", .{ c.getpid(), @intFromEnum(self.request.id) }) catch return error.Failed;
+        const token = std.mem.print(&token_bytes, "fluxion{d}_{d}", .{ c.getpid(), @backingInt(self.request.id) }) catch return error.Failed;
         var expected_bytes: [256]u8 = undefined;
         const expected = portal.requestPath(&expected_bytes, bus.name(), token) orelse return error.Failed;
         try self.listen(expected);
@@ -497,8 +497,8 @@ pub const Dialog = struct {
 
         const args = try portal.toolArgs(arena, tool, self.request);
         const argv = try arena.allocSentinel(?[*:0]const u8, args.len, null);
-        for (args, argv) |arg, *slot| slot.* = (try arena.dupeZ(u8, arg)).ptr;
-        const path_z = try arena.dupeZ(u8, self.tool_path[0..self.tool_path_len]);
+        for (args, argv) |arg, *slot| slot.* = (try arena.dupeSentinel(u8, arg, 0)).ptr;
+        const path_z = try arena.dupeSentinel(u8, self.tool_path[0..self.tool_path_len], 0);
 
         var output_pipe: [2]c_int = .{ -1, -1 };
         if (c.pipe(&output_pipe) != 0) return error.Failed;
@@ -520,7 +520,7 @@ pub const Dialog = struct {
         _ = c.close(output_pipe[1]);
         defer _ = c.close(output_pipe[0]);
 
-        var output: std.ArrayListUnmanaged(u8) = .empty;
+        var output: std.ArrayList(u8) = .empty;
         var cancelled = false;
         var fds = [_]Pollfd{ .{ .fd = output_pipe[0], .events = pollin }, .{ .fd = self.cancel_pipe[0], .events = pollin } };
         var interrupted: u32 = 0;

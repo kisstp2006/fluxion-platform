@@ -40,11 +40,11 @@ pub const Error = error{
 
 /// The file `name` - `game.fxpack` for the APK's `assets/game.fxpack`.
 pub fn open(name: [:0]const u8) Error!Bundled {
-    if (comptime !builtin.abi.isAndroid()) return error.Unsupported;
+    if (comptime !builtin.target.abi.isAndroid()) return error.Unsupported;
     return android.bundledFile(name);
 }
 
 test "only a package has files inside it" {
-    if (comptime builtin.abi.isAndroid()) return error.SkipZigTest;
+    if (comptime builtin.target.abi.isAndroid()) return error.SkipZigTest;
     try std.testing.expectError(error.Unsupported, open("game.fxpack"));
 }

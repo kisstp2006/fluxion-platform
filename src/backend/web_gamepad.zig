@@ -100,16 +100,16 @@ pub fn identify(id: []const u8) Identity {
 
     // Chrome: the ids are inside a parenthesis at the end, and the name is
     // everything before it.
-    if (std.mem.indexOf(u8, id, "Vendor: ")) |at| {
+    if (std.mem.find(u8, id, "Vendor: ")) |at| {
         result.vendor = hex16(id[at + "Vendor: ".len ..]);
-        if (std.mem.indexOf(u8, id, "Product: ")) |p| {
+        if (std.mem.find(u8, id, "Product: ")) |p| {
             result.product = hex16(id[p + "Product: ".len ..]);
         }
     }
-    if (std.mem.lastIndexOfScalar(u8, id, '(')) |open| {
+    if (std.mem.findScalarLast(u8, id, '(')) |open| {
         const inside = id[open..];
-        if (std.mem.indexOf(u8, inside, "Vendor") != null or
-            std.mem.indexOf(u8, inside, "GAMEPAD") != null)
+        if (std.mem.find(u8, inside, "Vendor") != null or
+            std.mem.find(u8, inside, "GAMEPAD") != null)
         {
             result.name = std.mem.trim(u8, id[0..open], " ");
         }
@@ -172,11 +172,11 @@ pub fn fill(device: *gamepad.Device, record: *const wire.GamepadRecord) void {
     const axes = [_]gamepad.Axis{ .left_x, .left_y, .right_x, .right_y };
     for (axes, 0..) |which, source| {
         if (source >= axis_count) continue;
-        device.state.axes[@intFromEnum(which)] = std.math.clamp(record.axes[source], -1, 1);
+        device.state.axes[@backingInt(which)] = std.math.clamp(record.axes[source], -1, 1);
     }
-    device.state.axes[@intFromEnum(gamepad.Axis.left_trigger)] =
+    device.state.axes[@backingInt(gamepad.Axis.left_trigger)] =
         triggerValue(record, standard.left_trigger, button_count);
-    device.state.axes[@intFromEnum(gamepad.Axis.right_trigger)] =
+    device.state.axes[@backingInt(gamepad.Axis.right_trigger)] =
         triggerValue(record, standard.right_trigger, button_count);
     device.mapped = true;
 }
@@ -293,7 +293,7 @@ test "a pad the browser does not know is raw and unmapped" {
     try testing.expect(!device.raw.buttons[0]);
     try testing.expectApproxEqAbs(@as(f32, 0.3), device.raw.axes[2], 0.001);
     // No ids in the string, so nothing a mapping could be found by.
-    try testing.expectEqualStrings("0" ** 32, &device.guid);
+    try testing.expectEqualStrings(&@as([32:0]u8, @splat('0')), &device.guid);
 }
 
 test "a device reporting more than the library keeps is cut, not overrun" {

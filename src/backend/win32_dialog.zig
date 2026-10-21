@@ -368,7 +368,7 @@ fn filterSpecs(arena: Allocator, filters: []const dialog.Filter) Error![]const F
 
 /// `*.png;*.jpg`, which is how Windows writes a filter.
 pub fn pattern(arena: Allocator, extensions: []const []const u8) Allocator.Error![]const u8 {
-    var out: std.ArrayListUnmanaged(u8) = .empty;
+    var out: std.ArrayList(u8) = .empty;
     for (extensions, 0..) |extension, index| {
         if (index > 0) try out.append(arena, ';');
         const name = dialog.bare(extension);
@@ -448,8 +448,8 @@ test "a dialog abandoned before it is shown ends with nothing chosen" {
     defer shell.close();
 
     const job = try Dialog.create(testing.allocator, shell.calls, null, .{
-        .id = @enumFromInt(4),
-        .window = @enumFromInt(2),
+        .id = @fromBackingInt(4),
+        .window = @fromBackingInt(2),
         .folder = false,
         .multiple = true,
         .title = "Pick",

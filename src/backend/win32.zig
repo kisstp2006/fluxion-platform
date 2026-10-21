@@ -48,7 +48,7 @@ const win32_dialog = @import("win32_dialog.zig");
 const Error = platform.Error;
 
 comptime {
-    if (builtin.os.tag != .windows) @compileError(
+    if (builtin.target.os.tag != .windows) @compileError(
         "fluxion-platform: the win32 backend builds only for a Windows target",
     );
 }
@@ -1419,7 +1419,7 @@ fn setClipboardText(impl: backend.Impl, text: []const u8) Error!void {
     handed_over = true;
 }
 
-fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn clipboardText(impl: backend.Impl, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     const self = cast(impl);
     if (self.u.IsClipboardFormatAvailable(cf_unicodetext) == 0) return;
 
@@ -1432,7 +1432,7 @@ fn clipboardText(impl: backend.Impl, out: *std.ArrayListUnmanaged(u8), gpa: Allo
 
     // The block may be larger than the text, which ends at its terminator.
     const all = @as([*]const u16, @ptrCast(@alignCast(locked)))[0 .. self.k.GlobalSize(memory) / @sizeOf(u16)];
-    try clipboard.appendUtf16(gpa, out, all[0 .. std.mem.indexOfScalar(u16, all, 0) orelse all.len]);
+    try clipboard.appendUtf16(gpa, out, all[0 .. std.mem.findScalar(u16, all, 0) orelse all.len]);
 }
 
 fn hasClipboardText(impl: backend.Impl) bool {
@@ -1514,7 +1514,7 @@ const invalid_handle: usize = std.math.maxInt(usize);
 
 /// Read the path, which here is a path. Opened to share with anything that
 /// has it open for writing, as Explorer does, rather than refused.
-fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayListUnmanaged(u8), gpa: Allocator) Error!void {
+fn chosenFile(impl: backend.Impl, index: usize, path: []const u8, out: *std.ArrayList(u8), gpa: Allocator) Error!void {
     _ = index;
     const self = cast(impl);
     const wide = std.unicode.wtf8ToWtf16LeAllocZ(gpa, path) catch |err| return switch (err) {
@@ -2194,16 +2194,16 @@ fn setKeepAwake(impl: backend.Impl, on: bool) Error!void {
 /// callback has no other way to reach anything.
 const EnumState = struct {
     self: *Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
     failed: bool = false,
 };
 
 fn enumerateMonitors(
     impl: backend.Impl,
-    list: *std.ArrayListUnmanaged(monitor.Monitor),
-    modes: *std.ArrayListUnmanaged(monitor.VideoMode),
+    list: *std.ArrayList(monitor.Monitor),
+    modes: *std.ArrayList(monitor.VideoMode),
     gpa: Allocator,
 ) Error!void {
     const self = cast(impl);
@@ -2328,7 +2328,7 @@ fn devModeToVideoMode(dm: DevModeW) monitor.VideoMode {
 
 /// Copy a fixed-size UTF-16 field into the monitor's inline name.
 fn setNameFromUtf16(mon: *monitor.Monitor, field: []const u16) void {
-    const len = std.mem.indexOfScalar(u16, field, 0) orelse field.len;
+    const len = std.mem.findScalar(u16, field, 0) orelse field.len;
     var buf: [monitor.max_name_len]u8 = undefined;
     const written = std.unicode.utf16LeToUtf8(&buf, field[0..len]) catch buf.len;
     mon.setName(buf[0..@min(written, buf.len)]);
@@ -2733,7 +2733,7 @@ fn handle(
                 .window = id,
                 .key = physical,
                 .virtual = virtualFrom(physical, wparam),
-                .scancode = @enumFromInt(scancode),
+                .scancode = @fromBackingInt(scancode),
                 .action = action,
                 .mods = readMods(self),
             } });
@@ -3337,7 +3337,7 @@ test "the virtual key is the letter the layout gave the key" {
 }
 
 test "a surrogate pair becomes one codepoint" {
-    var native: Native = .{ .hwnd = undefined, .id = @enumFromInt(1), .impl = undefined };
+    var native: Native = .{ .hwnd = undefined, .id = @fromBackingInt(1), .impl = undefined };
 
     // U+1F600, which UTF-16 splits into D83D DE00 and Windows sends as two
     // WM_CHAR messages.
@@ -3348,14 +3348,14 @@ test "a surrogate pair becomes one codepoint" {
 }
 
 test "an ordinary character passes straight through" {
-    var native: Native = .{ .hwnd = undefined, .id = @enumFromInt(1), .impl = undefined };
+    var native: Native = .{ .hwnd = undefined, .id = @fromBackingInt(1), .impl = undefined };
     try testing.expectEqual(@as(?u21, 'a'), charFrom(&native, 'a'));
     // Above ASCII but still one unit.
     try testing.expectEqual(@as(?u21, 0x00E9), charFrom(&native, 0x00E9));
 }
 
 test "a broken surrogate pair is dropped rather than emitted" {
-    var native: Native = .{ .hwnd = undefined, .id = @enumFromInt(1), .impl = undefined };
+    var native: Native = .{ .hwnd = undefined, .id = @fromBackingInt(1), .impl = undefined };
 
     // A high surrogate followed by an ordinary character: the pair is broken.
     try testing.expectEqual(@as(?u21, null), charFrom(&native, 0xD83D));
@@ -3426,7 +3426,7 @@ test "a window, its size, and the events it makes" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
 
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(1), .{
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(1), .{
         .title = "fluxion-platform test",
         .width = 320,
         .height = 240,
@@ -3467,7 +3467,7 @@ test "a message posted to the window comes back out as an event" {
     defer vtable.deinit(impl, testing.allocator);
 
     const self = cast(impl);
-    const id: event.WindowId = @enumFromInt(42);
+    const id: event.WindowId = @fromBackingInt(42);
 
     const native = try vtable.createWindow(impl, testing.allocator, id, .{
         .title = "fluxion-platform pump test",
@@ -3510,7 +3510,7 @@ test "files dropped on a window come out as one event, every path and the point 
     const self = cast(impl);
     if (self.drops == null) return error.SkipZigTest;
 
-    const id: event.WindowId = @enumFromInt(7);
+    const id: event.WindowId = @fromBackingInt(7);
     const native = try vtable.createWindow(impl, testing.allocator, id, .{
         .title = "fluxion-platform drop test",
         .width = 320,
@@ -3558,7 +3558,7 @@ test "a dialog's answer comes out of a pump, naming its window and its id" {
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
 
-    const native = try vtable.createWindow(impl, testing.allocator, @enumFromInt(5), .{
+    const native = try vtable.createWindow(impl, testing.allocator, @fromBackingInt(5), .{
         .title = "fluxion-platform dialog test",
         .width = 320,
         .height = 240,
@@ -3571,8 +3571,8 @@ test "a dialog's answer comes out of a pump, naming its window and its id" {
     defer vtable.destroyWindow(impl, testing.allocator, native);
 
     const request: backend.DialogRequest = .{
-        .id = @enumFromInt(7),
-        .window = @enumFromInt(5),
+        .id = @fromBackingInt(7),
+        .window = @fromBackingInt(5),
         .folder = true,
         .multiple = false,
         .title = null,
@@ -3629,7 +3629,7 @@ fn postAndPump(impl: backend.Impl, queue: *backend.Queue, win: *Native, message:
 test "a wheel turned with Ctrl in the message's own key state is a Ctrl wheel, as a touchpad's pinch is sent" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
-    const id: event.WindowId = @enumFromInt(5);
+    const id: event.WindowId = @fromBackingInt(5);
     const win = try hiddenWindow(impl, id);
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
@@ -3657,7 +3657,7 @@ fn scrollIn(queue: *backend.Queue) ?event.ScrollEvent {
 test "minimising is one iconify and no size, and coming back says what it left" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
-    const id: event.WindowId = @enumFromInt(3);
+    const id: event.WindowId = @fromBackingInt(3);
     const win = try hiddenWindow(impl, id);
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
@@ -3691,7 +3691,7 @@ test "a confining mode holds the pointer only while the window has focus" {
     _ = self.u.GetCursorPos(&was);
     defer _ = self.u.SetCursorPos(was.x, was.y);
 
-    const win = try hiddenWindow(impl, @enumFromInt(4));
+    const win = try hiddenWindow(impl, @fromBackingInt(4));
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
     defer queue.deinit();
@@ -3725,7 +3725,7 @@ test "a confined and hidden pointer is held and unseen only while the window has
     _ = self.u.GetCursorPos(&was);
     defer _ = self.u.SetCursorPos(was.x, was.y);
 
-    const win = try hiddenWindow(impl, @enumFromInt(10));
+    const win = try hiddenWindow(impl, @fromBackingInt(10));
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
     defer queue.deinit();
@@ -3779,7 +3779,7 @@ test "a program's icon is the first among its resources, at both sizes, and a te
 test "an icon is set in both sizes, and an empty list takes them away" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
-    const win = try hiddenWindow(impl, @enumFromInt(11));
+    const win = try hiddenWindow(impl, @fromBackingInt(11));
     defer vtable.destroyWindow(impl, testing.allocator, win);
 
     var small: [16 * 16 * 4]u8 = @splat(0x30);
@@ -3800,7 +3800,7 @@ test "an icon is set in both sizes, and an empty list takes them away" {
 test "Windows' own double click is a press that says so, an extra button's too" {
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
-    const win = try hiddenWindow(impl, @enumFromInt(9));
+    const win = try hiddenWindow(impl, @fromBackingInt(9));
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
     defer queue.deinit();
@@ -3836,7 +3836,7 @@ test "the left control Windows makes up for AltGr is no key, and AltGr is not co
     const impl = open(testing.allocator) catch return error.SkipZigTest;
     defer vtable.deinit(impl, testing.allocator);
     const self = cast(impl);
-    const win = try hiddenWindow(impl, @enumFromInt(8));
+    const win = try hiddenWindow(impl, @fromBackingInt(8));
     defer vtable.destroyWindow(impl, testing.allocator, win);
     var queue: backend.Queue = .init(testing.allocator);
     defer queue.deinit();

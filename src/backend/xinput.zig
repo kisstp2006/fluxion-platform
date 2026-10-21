@@ -231,13 +231,13 @@ fn fillState(device: *gamepad.Device, pad: XInputGamepad) void {
     // And the mapped form, straight across: XInput already is the Xbox layout,
     // so there is nothing to look up and no mapping file to need.
     var state: gamepad.State = .{};
-    state.axes[@intFromEnum(gamepad.Axis.left_x)] = raw.axes[0];
-    state.axes[@intFromEnum(gamepad.Axis.left_y)] = raw.axes[1];
-    state.axes[@intFromEnum(gamepad.Axis.right_x)] = raw.axes[2];
-    state.axes[@intFromEnum(gamepad.Axis.right_y)] = raw.axes[3];
+    state.axes[@backingInt(gamepad.Axis.left_x)] = raw.axes[0];
+    state.axes[@backingInt(gamepad.Axis.left_y)] = raw.axes[1];
+    state.axes[@backingInt(gamepad.Axis.right_x)] = raw.axes[2];
+    state.axes[@backingInt(gamepad.Axis.right_y)] = raw.axes[3];
     // A trigger reads zero to one, and `trigger` already returned that.
-    state.axes[@intFromEnum(gamepad.Axis.left_trigger)] = triggerUnit(pad.left_trigger);
-    state.axes[@intFromEnum(gamepad.Axis.right_trigger)] = triggerUnit(pad.right_trigger);
+    state.axes[@backingInt(gamepad.Axis.left_trigger)] = triggerUnit(pad.left_trigger);
+    state.axes[@backingInt(gamepad.Axis.right_trigger)] = triggerUnit(pad.right_trigger);
 
     const buttons = [_]struct { gamepad.Button, u16 }{
         .{ .a, button_a },
@@ -256,7 +256,7 @@ fn fillState(device: *gamepad.Device, pad: XInputGamepad) void {
         .{ .dpad_left, button_dpad_left },
     };
     for (buttons) |entry| {
-        state.buttons[@intFromEnum(entry[0])] = (pad.buttons & entry[1]) != 0;
+        state.buttons[@backingInt(entry[0])] = (pad.buttons & entry[1]) != 0;
     }
     // XInput will not report the guide button. It belongs to the system, and
     // the undocumented call that reads it is not one to rely on.

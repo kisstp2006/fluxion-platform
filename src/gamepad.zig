@@ -166,11 +166,11 @@ pub const State = struct {
     buttons: [Button.count]bool = @splat(false),
 
     pub fn button(self: State, which: Button) bool {
-        return self.buttons[@intFromEnum(which)];
+        return self.buttons[@backingInt(which)];
     }
 
     pub fn axis(self: State, which: Axis) f32 {
-        return self.axes[@intFromEnum(which)];
+        return self.axes[@backingInt(which)];
     }
 
     /// The axis with anything smaller than `dead` treated as nothing.
@@ -314,7 +314,7 @@ pub const Mapping = struct {
             const trimmed = std.mem.trim(u8, field, " \t\r");
             if (trimmed.len == 0) continue;
 
-            const colon = std.mem.indexOfScalar(u8, trimmed, ':') orelse continue;
+            const colon = std.mem.findScalar(u8, trimmed, ':') orelse continue;
             const key = trimmed[0..colon];
             const value = trimmed[colon + 1 ..];
 
@@ -323,9 +323,9 @@ pub const Mapping = struct {
             // an unknown key is skipped rather than refused, because the format
             // grows and an old parser should keep working.
             if (findButton(key)) |which| {
-                self.buttons[@intFromEnum(which)] = parseSource(value) orelse continue;
+                self.buttons[@backingInt(which)] = parseSource(value) orelse continue;
             } else if (findAxis(key)) |which| {
-                self.axes[@intFromEnum(which)] = parseSource(value) orelse continue;
+                self.axes[@backingInt(which)] = parseSource(value) orelse continue;
             }
         }
 
@@ -381,7 +381,7 @@ pub const Mapping = struct {
             },
             'h' => {
                 // `h0.4`: hat zero, the bit meaning down.
-                const dot = std.mem.indexOfScalar(u8, rest, '.') orelse return null;
+                const dot = std.mem.findScalar(u8, rest, '.') orelse return null;
                 source.kind = .hat;
                 source.index = std.fmt.parseInt(u8, rest[1..dot], 10) catch return null;
                 const mask = std.fmt.parseInt(u8, rest[dot + 1 ..], 10) catch return null;
@@ -400,7 +400,7 @@ pub const Mapping = struct {
             state.buttons[index] = readButton(source, raw);
         }
         for (self.axes, 0..) |source, index| {
-            const which: Axis = @enumFromInt(index);
+            const which: Axis = @fromBackingInt(@intCast(index));
             state.axes[index] = readAxis(source, raw, which);
         }
         return state;
@@ -463,7 +463,7 @@ pub const Mapping = struct {
 /// This is for the device none of them recognise, and for a program that wants
 /// to ship SDL's database.
 pub const Store = struct {
-    list: std.ArrayListUnmanaged(Mapping) = .empty,
+    list: std.ArrayList(Mapping) = .empty,
 
     pub fn deinit(self: *Store, gpa: std.mem.Allocator) void {
         self.list.deinit(gpa);
@@ -511,12 +511,12 @@ pub const Store = struct {
     /// for other systems are left where they are.
     fn isForThisPlatform(line: []const u8) bool {
         const marker = "platform:";
-        const at = std.mem.indexOf(u8, line, marker) orelse return true;
+        const at = std.mem.find(u8, line, marker) orelse return true;
         const rest = line[at + marker.len ..];
-        const end = std.mem.indexOfScalar(u8, rest, ',') orelse rest.len;
+        const end = std.mem.findScalar(u8, rest, ',') orelse rest.len;
         const named = std.mem.trim(u8, rest[0..end], " \t\r");
 
-        const ours = switch (@import("builtin").os.tag) {
+        const ours = switch (@import("builtin").target.os.tag) {
             .windows => "Windows",
             .linux => "Linux",
             .macos => "Mac OS X",
@@ -573,15 +573,15 @@ test "a mapping line is read field by field" {
     try testing.expectEqualStrings("Xbox Wireless Controller", mapping.name());
     try testing.expectEqualStrings("030000005e040000e002000000007801", &mapping.guid);
 
-    const a = mapping.buttons[@intFromEnum(Button.a)];
+    const a = mapping.buttons[@backingInt(Button.a)];
     try testing.expectEqual(.button, a.kind);
     try testing.expectEqual(@as(u8, 0), a.index);
 
-    const up = mapping.buttons[@intFromEnum(Button.dpad_up)];
+    const up = mapping.buttons[@backingInt(Button.dpad_up)];
     try testing.expectEqual(@as(u8, 0), up.index);
     try testing.expectEqual(@as(u4, 1), up.hat_mask);
 
-    const left_x = mapping.axes[@intFromEnum(Axis.left_x)];
+    const left_x = mapping.axes[@backingInt(Axis.left_x)];
     try testing.expectEqual(@as(u8, 0), left_x.index);
 }
 
@@ -590,14 +590,14 @@ test "an axis source can be half of one, or inverted, or both" {
         "lefttrigger:+a2,righttrigger:-a2,lefty:a1~,";
     const mapping = try Mapping.parse(line);
 
-    const left = mapping.axes[@intFromEnum(Axis.left_trigger)];
+    const left = mapping.axes[@backingInt(Axis.left_trigger)];
     try testing.expectEqual(@as(u8, 2), left.index);
     try testing.expect(!left.inverted);
 
-    const right = mapping.axes[@intFromEnum(Axis.right_trigger)];
+    const right = mapping.axes[@backingInt(Axis.right_trigger)];
     try testing.expectEqual(@as(u8, 2), right.index);
 
-    const y = mapping.axes[@intFromEnum(Axis.left_y)];
+    const y = mapping.axes[@backingInt(Axis.left_y)];
     try testing.expect(y.inverted);
 }
 
@@ -711,15 +711,15 @@ test "hat bits and the four directions agree in both directions" {
 test "a deadzone removes drift without making the first movement a jump" {
     var state: State = .{};
 
-    state.axes[@intFromEnum(Axis.left_x)] = 0.05;
+    state.axes[@backingInt(Axis.left_x)] = 0.05;
     try testing.expectEqual(@as(f32, 0), state.axisDeadzone(.left_x, 0.1));
 
     // Just past the edge is a small number, not a sudden 0.15.
-    state.axes[@intFromEnum(Axis.left_x)] = 0.15;
+    state.axes[@backingInt(Axis.left_x)] = 0.15;
     try testing.expect(state.axisDeadzone(.left_x, 0.1) < 0.1);
 
     // And the far end is still the far end.
-    state.axes[@intFromEnum(Axis.left_x)] = -1;
+    state.axes[@backingInt(Axis.left_x)] = -1;
     try testing.expectApproxEqAbs(@as(f32, -1), state.axisDeadzone(.left_x, 0.1), 0.001);
 }
 
@@ -757,20 +757,20 @@ test "the button and axis names are the ones the database uses" {
 test "an unconnected device says so rather than printing rubbish" {
     var buf: [128]u8 = undefined;
     const empty: Device = .{};
-    try testing.expectEqualStrings("(nothing)", try std.fmt.bufPrint(&buf, "{f}", .{empty}));
+    try testing.expectEqualStrings("(nothing)", try std.mem.print(&buf, "{f}", .{empty}));
 
     var pad: Device = .{ .connected = true, .mapped = true };
     pad.setName("Wireless Controller");
     pad.raw = .{ .axis_count = 6, .button_count = 15, .hat_count = 1 };
     try testing.expectEqualStrings(
         "Wireless Controller (6 axes, 15 buttons, 1 hats)",
-        try std.fmt.bufPrint(&buf, "{f}", .{pad}),
+        try std.mem.print(&buf, "{f}", .{pad}),
     );
 
     pad.mapped = false;
     try testing.expect(std.mem.endsWith(
         u8,
-        try std.fmt.bufPrint(&buf, "{f}", .{pad}),
+        try std.mem.print(&buf, "{f}", .{pad}),
         "unmapped",
     ));
 }

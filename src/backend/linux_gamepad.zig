@@ -225,7 +225,7 @@ pub const Backend = struct {
         for (0..max_nodes) |number| {
             if (self.isOpen(@intCast(number))) continue;
 
-            const written = std.fmt.bufPrint(&path, "/dev/input/event{d}\x00", .{number}) catch continue;
+            const written = std.mem.print(&path, "/dev/input/event{d}\x00", .{number}) catch continue;
             const name: [*:0]const u8 = @ptrCast(written.ptr);
 
             // Non-blocking, because `poll` reads whatever has arrived and
@@ -288,7 +288,7 @@ fn describe(fd: c_int, number: u8, node: *Node, device: *gamepad.Device) bool {
 
     var name_buf: [gamepad.max_name_len + 1]u8 = @splat(0);
     if (ioctl(fd, eviocgname(name_buf.len), &name_buf) >= 0) {
-        const len = std.mem.indexOfScalar(u8, &name_buf, 0) orelse name_buf.len;
+        const len = std.mem.findScalar(u8, &name_buf, 0) orelse name_buf.len;
         device.setName(name_buf[0..len]);
     } else device.setName("Joystick");
 
@@ -357,7 +357,7 @@ fn buildKernelLayout(node: *Node, device: *gamepad.Device) void {
     for (axes) |entry| {
         for (node.axis_codes[0..raw.axis_count], 0..) |code, index| {
             if (code == entry[1]) {
-                node.mapped_axis[@intFromEnum(entry[0])] = @intCast(index);
+                node.mapped_axis[@backingInt(entry[0])] = @intCast(index);
                 break;
             }
         }
@@ -386,7 +386,7 @@ fn buildKernelLayout(node: *Node, device: *gamepad.Device) void {
     for (buttons) |entry| {
         for (node.button_codes[0..raw.button_count], 0..) |code, index| {
             if (code == entry[1]) {
-                node.mapped_button[@intFromEnum(entry[0])] = @intCast(index);
+                node.mapped_button[@backingInt(entry[0])] = @intCast(index);
                 break;
             }
         }
@@ -397,7 +397,7 @@ fn buildKernelLayout(node: *Node, device: *gamepad.Device) void {
 
     // The bottom face button is the one test that matters: a device with it
     // follows the spec, and one without it is a joystick of some other shape.
-    node.follows_spec = node.mapped_button[@intFromEnum(gamepad.Button.a)] != 255;
+    node.follows_spec = node.mapped_button[@backingInt(gamepad.Button.a)] != 255;
     if (node.follows_spec) applyKernelLayout(node, device);
 }
 
@@ -406,7 +406,7 @@ fn applyKernelLayout(node: *const Node, device: *gamepad.Device) void {
 
     for (node.mapped_axis, 0..) |index, which| {
         if (index == 255) continue;
-        const axis: gamepad.Axis = @enumFromInt(which);
+        const axis: gamepad.Axis = @fromBackingInt(@intCast(which));
         const value = device.raw.axes[index];
         // A trigger rests at the bottom of its range rather than the middle, so
         // its -1 to 1 becomes 0 to 1.
@@ -420,10 +420,10 @@ fn applyKernelLayout(node: *const Node, device: *gamepad.Device) void {
 
     if (node.dpad_hat != 255) {
         const hat = device.raw.hats[node.dpad_hat];
-        state.buttons[@intFromEnum(gamepad.Button.dpad_up)] = hat.up;
-        state.buttons[@intFromEnum(gamepad.Button.dpad_right)] = hat.right;
-        state.buttons[@intFromEnum(gamepad.Button.dpad_down)] = hat.down;
-        state.buttons[@intFromEnum(gamepad.Button.dpad_left)] = hat.left;
+        state.buttons[@backingInt(gamepad.Button.dpad_up)] = hat.up;
+        state.buttons[@backingInt(gamepad.Button.dpad_right)] = hat.right;
+        state.buttons[@backingInt(gamepad.Button.dpad_down)] = hat.down;
+        state.buttons[@backingInt(gamepad.Button.dpad_left)] = hat.left;
     }
 
     // Some pads report a trigger only as a button, and a program reading
@@ -433,10 +433,10 @@ fn applyKernelLayout(node: *const Node, device: *gamepad.Device) void {
         .{ .right_trigger, btn_tr2 },
     };
     for (digital) |entry| {
-        if (node.mapped_axis[@intFromEnum(entry[0])] != 255) continue;
+        if (node.mapped_axis[@backingInt(entry[0])] != 255) continue;
         for (node.button_codes[0..device.raw.button_count], 0..) |code, index| {
             if (code != entry[1]) continue;
-            if (device.raw.buttons[index]) state.axes[@intFromEnum(entry[0])] = 1;
+            if (device.raw.buttons[index]) state.axes[@backingInt(entry[0])] = 1;
             break;
         }
     }

@@ -68,15 +68,15 @@ pub const Backend = enum {
 /// 32-bit only. A `wasm64` module passes every pointer to JavaScript as a
 /// `BigInt`, and the glue is written for the numbers every browser's wasm
 /// actually uses.
-pub const is_web = builtin.cpu.arch == .wasm32 and (builtin.os.tag == .freestanding or builtin.os.tag == .wasi);
+pub const is_web = builtin.target.cpu.arch == .wasm32 and (builtin.target.os.tag == .freestanding or builtin.target.os.tag == .wasi);
 
 /// Every backend this build could open, in the order they are tried.
 ///
 /// A list rather than one value, because Linux has two and which is right is
 /// not known until the program runs. Empty where there is nothing to try.
-pub const supported: []const Backend = switch (builtin.os.tag) {
+pub const supported: []const Backend = switch (builtin.target.os.tag) {
     .windows => &.{.win32},
-    .linux => if (builtin.abi.isAndroid())
+    .linux => if (builtin.target.abi.isAndroid())
         &.{.android}
     else
         // Wayland first: on a session running both, it is the one without a
@@ -153,7 +153,7 @@ pub fn candidates(selection: Selection) Error![]const Backend {
 // -------------------------------------------------------------------------
 
 test "a platform either has backends to try or has none to try" {
-    switch (builtin.os.tag) {
+    switch (builtin.target.os.tag) {
         .windows => {
             try testing.expectEqual(@as(usize, 1), supported.len);
             try testing.expectEqual(Backend.win32, supported[0]);
@@ -173,7 +173,7 @@ test "a platform either has backends to try or has none to try" {
 test "asking for a backend this build has not got is refused by name" {
     // Nothing supports every backend, so at least one of these is absent on
     // any machine this test runs on.
-    const absent: Backend = if (builtin.os.tag == .windows) .wayland else .win32;
+    const absent: Backend = if (builtin.target.os.tag == .windows) .wayland else .win32;
     try testing.expect(!isSupported(absent));
     try testing.expectError(error.Unsupported, candidates(.{ .only = absent }));
 }

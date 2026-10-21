@@ -36,7 +36,7 @@ fn localPath(uri: []const u8) ?[]const u8 {
     const rest = uri[scheme.len..];
     if (!std.mem.startsWith(u8, rest, "//")) return if (std.mem.startsWith(u8, rest, "/")) rest else null;
     const after = rest[2..];
-    const slash = std.mem.indexOfScalar(u8, after, '/') orelse return null;
+    const slash = std.mem.findScalar(u8, after, '/') orelse return null;
     const host = after[0..slash];
     if (host.len > 0 and !std.ascii.eqlIgnoreCase(host, "localhost")) return null;
     return after[slash..];

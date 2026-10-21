@@ -374,7 +374,7 @@ pub const Event = union(enum) {
 // -------------------------------------------------------------------------
 
 test "every event says which window it is about" {
-    const id: WindowId = @enumFromInt(7);
+    const id: WindowId = @fromBackingInt(7);
 
     try testing.expectEqual(id, (Event{ .close = id }).window());
     try testing.expectEqual(id, (Event{ .refresh = id }).window());
@@ -383,12 +383,12 @@ test "every event says which window it is about" {
     try testing.expectEqual(id, (Event{ .key = .{
         .window = id,
         .key = .a,
-        .scancode = @enumFromInt(30),
+        .scancode = @fromBackingInt(30),
         .action = .press,
         .mods = .none,
     } }).window());
     try testing.expectEqual(id, (Event{ .scale = .{ .window = id, .x = 2, .y = 2 } }).window());
-    try testing.expectEqual(id, (Event{ .file_dialog = .{ .window = id, .id = @enumFromInt(1), .paths = &.{} } }).window());
+    try testing.expectEqual(id, (Event{ .file_dialog = .{ .window = id, .id = @fromBackingInt(1), .paths = &.{} } }).window());
     try testing.expectEqual(id, (Event{ .touch = .{ .window = id, .finger = 2, .phase = .down, .x = 1, .y = 1 } }).window());
     try testing.expectEqual(id, (Event{ .text_edited = id }).window());
     try testing.expectEqual(id, (Event{ .text_done = .{ .window = id, .submitted = true } }).window());
@@ -404,7 +404,7 @@ test "a switch over events compiles for every case" {
     // Not an assertion about behaviour: it is a check that the union stays
     // switchable without an `else`, so adding a case is a compile error at
     // every site that has to care.
-    const ev: Event = .{ .close = @enumFromInt(1) };
+    const ev: Event = .{ .close = @fromBackingInt(1) };
     const kind: []const u8 = switch (ev) {
         .close => "close",
         .refresh => "refresh",
@@ -433,6 +433,6 @@ test "a switch over events compiles for every case" {
 test "window zero is never a real window" {
     // `WindowId.none` is the zero value, so a zeroed struct names no window
     // rather than naming the first one.
-    const zeroed: WindowId = @enumFromInt(0);
+    const zeroed: WindowId = @fromBackingInt(0);
     try testing.expectEqual(WindowId.none, zeroed);
 }
