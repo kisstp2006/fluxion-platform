@@ -104,14 +104,13 @@ One dependency comes with it, fetched the same way and needing nothing from
 you: [Fluxion Dyn](https://github.com/kisstp2006/fluxion-dyn), which is how
 every backend is opened.
 
-Two more are named in `build.zig.zon` and are *not* fetched for you:
-[Fluxion Vulkan](https://github.com/kisstp2006/fluxion-vulkan), which the
-Vulkan example makes its instance with, and
-[Fluxion WebGL](https://github.com/kisstp2006/fluxion-webgl), which the browser
-examples draw with. Both are `lazy`, and `build.zig` asks for them only when
-this is the package being built - a program that depends on `fluxion_platform`
-downloads nothing of either, and the library links nothing of them. Pass
-`-Dexamples=false` to skip them in a checkout of this repository too.
+Nothing else. The Vulkan example makes its instance with
+[Fluxion Vulkan](https://github.com/kisstp2006/fluxion-vulkan), and the
+browser examples draw with
+[Fluxion WebGL](https://github.com/kisstp2006/fluxion-webgl): a program does
+that, and the library ends at the window and the canvas. So the examples are
+in [Fluxion Examples](https://github.com/kisstp2006/fluxion-examples), and this
+package does not name either.
 
 A program built for the browser needs one file more, and it is JavaScript: the
 other half of the web backend, which the page loads beside the module. It is
@@ -202,7 +201,7 @@ rotation moves the notch to the side - and `.safe_area` says when.
 Android the numbers come from `FluxionActivity`, so an app whose manifest
 names `android.app.NativeActivity` instead hears nothing and reads zero; on a
 page they are `env(safe-area-inset-*)`, which a browser only reports to a page
-whose viewport meta tag says `viewport-fit=cover` - `examples/web/index.html`
+whose viewport meta tag says `viewport-fit=cover` - `examples/platform/web/index.html`
 has that line - and which are the page's edges in the canvas's pixels: exact
 for a canvas that fills the page, and more than one with a header above it
 needs.
@@ -265,7 +264,7 @@ window lets go too, and puts back a display mode an exclusive fullscreen
 changed: both belong to the whole machine, and would outlive the program.
 
 What a session can actually do differs by compositor, not by platform. `zig
-build example` asks and prints the answers.
+build example-platform` asks and prints the answers.
 
 ## Polled input, as well as the queue
 
@@ -1044,25 +1043,33 @@ window handle pointing at where it used to be. Keep it where it was made.
 
 ## Examples
 
+They are in [Fluxion Examples](https://github.com/kisstp2006/fluxion-examples),
+which has the Vulkan and WebGL bindings they use, and run from there:
+
 ```bash
-zig build example          # what this machine's windowing is, opening nothing
-zig build example-window   # a window, every event it produces, and the file dialogs
-zig build example-gl       # an OpenGL context, clearing to a colour that moves
-zig build example-text     # typing, the difference between a key and a letter, and the clipboard
-zig build example-vulkan   # an instance from fluxion-vulkan, and the surface made from a window
-zig build example-web      # the browser examples, into zig-out/web
-zig build android-dex      # FluxionActivity for an APK, into zig-out/android
+zig build example-platform           # what this machine's windowing is, opening nothing
+zig build example-platform-window    # a window, every event it produces, and the file dialogs
+zig build example-platform-gl        # an OpenGL context, clearing to a colour that moves
+zig build example-platform-text      # typing, the difference between a key and a letter, and the clipboard
+zig build example-platform-vulkan    # an instance from fluxion-vulkan, and the surface made from a window
+zig build example-platform-web       # the browser examples, into zig-out/web-platform
 ```
 
 The second takes `--frames N` so a run ends on its own.
 
-The browser examples are a page rather than a program: both modules, both
-glues and an `index.html`, in `zig-out/web`. Serve that directory rather than
-opening it - a page cannot `fetch` its own `file://` neighbours, and ES modules
-will not load from one either:
+What stays here is the Android activity, a build step of this package:
 
 ```bash
-python -m http.server 8000 --directory zig-out/web
+zig build android-dex      # FluxionActivity for an APK, into zig-out/android
+```
+
+The browser examples are a page rather than a program: both modules, both
+glues and an `index.html`, in `zig-out/web-platform`. Serve that directory
+rather than opening it - a page cannot `fetch` its own `file://` neighbours,
+and ES modules will not load from one either:
+
+```bash
+python -m http.server 8000 --directory zig-out/web-platform
 ```
 
 `web.wasm` exports `frame` and runs everywhere; `web_loop.wasm` is `gl.zig`'s
@@ -1088,7 +1095,7 @@ is no session to open.
 The clipboard is read on a real backend but never written: a test run that
 replaced whatever the person running it had copied would be a nuisance. The
 writing is checked against the web backend's fake page, the conversions on
-every host, and the rest by `example-text`.
+every host, and the rest by `example-platform-text`.
 
 No test shows a file dialog, for the same reason. The Windows one is taken up
 to the moment it would be shown and abandoned there - which still makes the
@@ -1098,7 +1105,7 @@ pump. The web one is checked against the fake page. What Linux says to the
 portal and to zenity and kdialog is bytes and strings, checked on every host
 down to the D-Bus alignment, and so are the JNI slots and the methods the Java
 and the Zig halves of `FluxionActivity` expect of each other. O and D in
-`example-window` and `example-web` open the real ones.
+`example-platform-window` and `example-platform-web` open the real ones.
 
 `shell` is tested the same way: nothing is opened, only a path that is not
 there is refused before anything starts, and what goes over D-Bus and what
@@ -1111,10 +1118,11 @@ The web backend runs its tests on every host, against a page that is not
 there: `web_stub.zig` answers every import the browser would, and a test
 queues what a listener would have heard and reads back the event the backend
 made of it. What keeps the stub honest is the suite's other half - it also
-*compiles* the library for `wasm32-freestanding` and `wasm32-wasi`, and the
-three browser examples,
-where `web.verify` compares every import against the stub's signature, so the
-two cannot drift apart without the build saying so.
+*compiles* the library for `wasm32-freestanding` and `wasm32-wasi`, where
+`web.verify` compares every import against the stub's signature, so the
+two cannot drift apart without the build saying so. The three browser
+examples are compiled the same way by the suite of
+[Fluxion Examples](https://github.com/kisstp2006/fluxion-examples).
 
 To run the Linux tests from a Windows checkout:
 

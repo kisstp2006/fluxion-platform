@@ -13,7 +13,8 @@
 //! what the glue would have queued for a key press, pumps, and reads back the
 //! event the backend made of it - through the real translation, the real
 //! drain loop, and the real `Context`. The only thing left untested is
-//! `web.js` itself, which the example in `examples/web.zig` is for.
+//! `web.js` itself, which the example in `examples/platform/web.zig` (in
+//! Fluxion Examples) is for.
 //!
 //! `web.verify` compares the two files at compile time on a wasm build, so the
 //! declarations cannot drift apart without the build saying so.

@@ -1429,7 +1429,8 @@ comptime {
 // All of these run on the host, against `stub`: the backend is driven through
 // its vtable, the fake page is told what a listener would have heard, and the
 // events that come out are checked. The glue itself is the one part that
-// needs a browser, and `examples/web.zig` is where it gets one.
+// needs a browser, and `examples/platform/web.zig` (in Fluxion Examples) is
+// where it gets one.
 // -------------------------------------------------------------------------
 
 fn plainWindow() backend.WindowDesc {

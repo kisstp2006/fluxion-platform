@@ -7,7 +7,7 @@
 //! history it would leave a trail there too. So this checks what can be
 //! checked without that - that a read answers in this library's terms, and
 //! that text which is not UTF-8 never reaches the system. The writing is
-//! checked against the web backend's fake page, and by `example-text`.
+//! checked against the web backend's fake page, and by `example-platform-text`.
 
 const std = @import("std");
 const testing = std.testing;
