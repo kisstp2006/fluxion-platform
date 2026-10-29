@@ -69,6 +69,10 @@ pub const Button = enum(u8) {
 
     pub const count = 15;
 
+    /// What a program that reflects types - a script, an inspector - names
+    /// it: as the package exports it, not `Button`, which a mouse's is too.
+    pub const reflect_name = "GamepadButton";
+
     /// The name SDL's mapping database uses for it, which is what
     /// `Mapping.parse` reads.
     pub fn sdlName(self: Button) []const u8 {
@@ -102,6 +106,9 @@ pub const Axis = enum(u8) {
     right_trigger = 5,
 
     pub const count = 6;
+
+    /// As the package exports it, not `Axis`: see `Button.reflect_name`.
+    pub const reflect_name = "GamepadAxis";
 
     pub fn sdlName(self: Axis) []const u8 {
         return switch (self) {

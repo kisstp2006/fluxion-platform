@@ -53,6 +53,10 @@ pub const Mode = enum {
     confined_hidden,
 
     /// Is the pointer confined to the window in this mode?
+    /// What a program that reflects types - a script, an inspector - names
+    /// it: as the package exports it, not `Mode`, which other types are.
+    pub const reflect_name = "CursorMode";
+
     pub fn confines(self: Mode) bool {
         return switch (self) {
             .captured, .disabled, .confined_hidden => true,
@@ -112,6 +116,9 @@ pub const Shape = enum {
 
     /// Shapes a system may not have, where `arrow` is what to draw instead.
     /// Every platform has the rest.
+    /// As the package exports it, not `Shape`: see `Mode.reflect_name`.
+    pub const reflect_name = "CursorShape";
+
     pub fn optional(self: Shape) bool {
         return switch (self) {
             .resize_nwse, .resize_nesw, .not_allowed, .can_drop => true,
