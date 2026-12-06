@@ -1080,6 +1080,7 @@ The page switches between them, and prints every event either produces.
 
 ```bash
 zig build test
+zig build bench -- --out platform.json   # event loop, timers and window calls on a hidden window, as fluxion-bench-v1 JSON
 ```
 
 Everything that can be checked without a display is, including the X11 struct

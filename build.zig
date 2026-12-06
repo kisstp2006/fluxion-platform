@@ -60,6 +60,29 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run the library test suite");
     test_step.dependOn(&run_tests.step);
 
+    // zig build bench [-- --out platform.json]: the event loop timed on a
+    // hidden window. Always optimised: a debug build's timings say nothing,
+    // so the library and fluxion-dyn are built again for it, optimised too.
+    const bench_optimize: @TypeOf(optimize) = if (optimize == .debug) .fast else optimize;
+    const bench_dyn = b.dependency("fluxion_dyn", .{ .target = target, .optimize = bench_optimize });
+    const bench_lib = b.createModule(.{
+        .root_source_file = b.path("src/root.zig"),
+        .target = target,
+        .optimize = bench_optimize,
+        .link_libc = if (needs_libc) true else null,
+        .imports = &.{.{ .name = "fluxion_dyn", .module = bench_dyn.module("fluxion_dyn") }},
+    });
+    const bench_mod = b.createModule(.{
+        .root_source_file = b.path("bench/bench.zig"),
+        .target = target,
+        .optimize = bench_optimize,
+        .imports = &.{.{ .name = "fluxion_platform", .module = bench_lib }},
+    });
+    const bench = b.addExecutable(.{ .name = "fluxion-platform-bench", .root_module = bench_mod });
+    const run_bench = b.addRunArtifact(bench);
+    run_bench.addPassthruArgs();
+    b.step("bench", "Time the event loop, timers and window calls on a hidden window").dependOn(&run_bench.step);
+
     // The tests above run on this machine, where the web backend talks to its
     // stub and never to `web_imports.zig` - the whole point of that file is
     // that it exists for one target. So the suite also *builds* the library for
