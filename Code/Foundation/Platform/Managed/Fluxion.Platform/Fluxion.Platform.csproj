@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PackageId>Fluxion.Platform</PackageId>
+    <Version>0.3.0</Version>
+    <Description>C# layer over the Fluxion Platform C core: windows, input and the event loop, and the system's folders, fonts, trash, shell and the person's culture.</Description>
+    <!-- Where the shared library is: `zig build native` puts it in zig-out/bin (Windows) or zig-out/lib. -->
+    <FluxionPlatformNativeDir Condition="'$(FluxionPlatformNativeDir)' == '' and '$(OS)' == 'Windows_NT'">$(MSBuildThisFileDirectory)../../../../../zig-out/bin</FluxionPlatformNativeDir>
+    <FluxionPlatformNativeDir Condition="'$(FluxionPlatformNativeDir)' == ''">$(MSBuildThisFileDirectory)../../../../../zig-out/lib</FluxionPlatformNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(FluxionPlatformNativeDir)/*fluxion_platform.so;$(FluxionPlatformNativeDir)/*fluxion_platform.dylib;$(FluxionPlatformNativeDir)/*fluxion_platform.dll"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
