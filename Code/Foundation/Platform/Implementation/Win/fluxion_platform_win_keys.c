@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Keys: the physical key from its scancode, AltGr told from Control, and the
  * modifiers as they are now. */
 #include "fluxion_platform_win_internal.h"

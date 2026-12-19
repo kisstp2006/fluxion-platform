@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The window procedure: each message a window gets, turned into events. */
 #include "fluxion_platform_win_internal.h"
 

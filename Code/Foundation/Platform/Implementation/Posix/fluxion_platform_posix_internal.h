@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What Linux, Android and the web share as POSIX systems. The files:
  *   fluxion_platform_posix_culture.c   where ICU is, the locale and the offset without it
  *   fluxion_platform_posix_files.c     paths made whole, and the first of a list that is there

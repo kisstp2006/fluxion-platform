@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What a backend answers to, and what the context keeps for all of them. A
  * backend is a table of calls (fx__backend) and its own state (impl); a
  * window is the backend's own pointer (native), kept by the context beside

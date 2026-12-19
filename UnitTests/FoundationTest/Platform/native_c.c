@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The C API, end to end: the context with no windowing system and with this
  * machine's, text, polled input, controllers, dialogs; and in the other files
  * windows, the pointer, monitors, OpenGL, text input, the clipboard and the

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The culture's part on Linux and Android. Android 12 and later give apps the
  * system's ICU as libicu.so, its C names unversioned; a Linux has two
  * libraries named with their major version, and every C name with it too -

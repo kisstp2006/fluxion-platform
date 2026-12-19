@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 //
 // The other side of `fluxion_platform_web.c`: every import
 // `fluxion_platform_web_internal.h` declares, implemented against a page.

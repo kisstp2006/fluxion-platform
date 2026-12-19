@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The seat's data device. The clipboard: a selection offered as text is
  * read through a pipe, a second at most; text set is offered from a data
  * source of the program's, written to whoever asks. Drops: a drag offering

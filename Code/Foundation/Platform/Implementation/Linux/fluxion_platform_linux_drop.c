@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A drop's text/uri-list - one URI a line, # lines comments - made the
  * local paths it names: file:/path, file:///path or file://localhost/path,
  * percent-decoded; a %00 or another host's file is left out. */

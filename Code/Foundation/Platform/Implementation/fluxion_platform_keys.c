@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Key names, and the key a physical key types in the user's layout. */
 #include "fluxion_platform_internal.h"
 

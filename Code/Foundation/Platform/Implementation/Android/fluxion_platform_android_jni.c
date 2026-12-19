@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Java: the classes and methods the backend calls, found once and kept as
  * global references - a missing one left NULL, and what needs it cannot be
  * done - and strings both ways, UTF-8 here and UTF-16 there. */

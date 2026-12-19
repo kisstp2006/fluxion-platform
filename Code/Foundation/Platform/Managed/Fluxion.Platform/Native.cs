@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C ABI, one import a function, and the structs that hold strings as the
 // C core lays them out. Strings go over as UTF-8 that lives for the one call.
 // Plain DllImport: with runtime marshalling off every signature is blittable

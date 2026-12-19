@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A Vulkan surface for a window: VK_KHR_win32_surface. */
 #include "fluxion_platform_win_internal.h"
 

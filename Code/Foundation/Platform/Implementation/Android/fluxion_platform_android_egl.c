@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* OpenGL ES or OpenGL through EGL on the activity's window. A lost surface
  * takes only the surface with it: the context, and the textures and buffers
  * made in it, wait for the next. And a Vulkan surface, VK_KHR_android_surface. */

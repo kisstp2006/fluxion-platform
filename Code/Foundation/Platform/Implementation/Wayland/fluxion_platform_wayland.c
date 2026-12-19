@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The Wayland backend: the compositor reached through libwayland-client,
  * its globals bound as the registry names them, and a pipe beside the
  * connection that post writes to and wait listens on. */

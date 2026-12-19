@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Files dropped, by XDND 5: a drag that offers text/uri-list is accepted as
  * a copy over every window, and its drop converted from XdndSelection into
  * the window, then pushed as the local paths the list names. */

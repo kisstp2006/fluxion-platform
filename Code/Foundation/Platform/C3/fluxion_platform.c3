@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 <*
  Fluxion Platform for C3: windows, input and the event loop through the C
  core (../fluxion_platform.h), on Win32, X11 or Wayland, Android or a

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The backend with no windowing system: it opens everywhere and makes no
  * windows. What it cannot do it does not name, and the context answers
  * UNAVAILABLE, or the usual value for a setting. */

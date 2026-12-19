@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The one window: the activity's, sized by the system, whose surface comes
  * and goes as the program is sent away and brought back; its density, read
  * once and again when the configuration changes; the screen as a monitor; and

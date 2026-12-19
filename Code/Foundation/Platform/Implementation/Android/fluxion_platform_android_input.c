@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The input queue: an input method sees each event first; controllers go to
  * the gamepads; keys are keys and, through KeyEvent's character map, text;
  * and touches are fingers, the first of them a left mouse button as well. */

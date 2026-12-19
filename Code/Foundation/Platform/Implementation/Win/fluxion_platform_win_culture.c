@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The culture's Windows part: ICU is icu.dll, beside the rest of the system
  * since Windows 10 1903, its C names unversioned; without it the locale is
  * the one the person chose, and the time zone's offset Windows' own for now. */

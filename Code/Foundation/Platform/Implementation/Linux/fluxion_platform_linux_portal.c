@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What the desktop portal is told and answers - FileChooser.OpenFile,
  * OpenURI.OpenURI, and the file manager's ShowItems - and what zenity or
  * kdialog are run with where no portal is. Filters are globs that take an

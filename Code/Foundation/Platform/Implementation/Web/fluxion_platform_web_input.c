@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Input as the page gives it: a key by KeyboardEvent.code, where it is on
  * the keyboard whatever the layout, with the USB HID usage the browser's own
  * table pairs it with as its scancode; buttons by MouseEvent.button; the

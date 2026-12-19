@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Windows on this machine's windowing system: their state, frame, the pointer,
  * monitors and fullscreen, OpenGL, text input and the clipboard. Each call is
  * done or refused by name; a window that is not there refuses every one. */

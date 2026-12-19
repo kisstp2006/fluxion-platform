@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The pointer: the cursor font's shapes, an image through Xcursor, a blank
  * one for the modes that hide it, and the grab that keeps it in a window -
  * taken while the window has focus and given back when it loses it. And the

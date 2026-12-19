@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C# layer: names, the layouts the C core shares, the context with no
 // windows, a hidden window on this machine's own, the system's places and a
 // culture. Run with `zig build test-managed`.

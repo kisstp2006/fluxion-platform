@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What fontconfig makes of sans-serif, monospace and emoji, as a toolkit
  * would ask it; without fontconfig, where Debian, Fedora and Arch put the
  * fonts a desktop always has. Flags are in the emoji font here. */

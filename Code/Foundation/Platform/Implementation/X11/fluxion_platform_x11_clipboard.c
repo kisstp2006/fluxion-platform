@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The CLIPBOARD selection, on a window of its own made when first wanted.
  * Read: converted to UTF8_STRING into a property of that window - in pieces
  * when the owner sends it INCR - or STRING, Latin-1, where UTF-8 is not

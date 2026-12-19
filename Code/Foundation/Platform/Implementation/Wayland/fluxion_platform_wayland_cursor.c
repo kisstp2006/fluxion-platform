@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The pointer's look: a shape from the cursor theme (libwayland-cursor, at
  * 24 pixels), or a picture of the program's in shared memory, set on a
  * surface of its own as the pointer enters. And what keeps it in a window:

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What an event from the server becomes: a close asked for, a window
  * resized, moved, focused, iconified or maximized, a key, a button, a wheel's
  * notch, the pointer's motion - and a drag's messages, handed on. */

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C3 module: names, the context with no windows, a hidden window on this
 // machine's own, the system's folders and a culture. Run with
 // `zig build test-c3 -Dc3c=<path>`.

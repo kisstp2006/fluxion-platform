@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* OpenGL through WGL. opengl32.dll is opened for the first window that wants a
  * context, not by every program. A modern context needs
  * wglCreateContextAttribsARB, an extension found only through a context made

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The person's culture, as the system's own ICU says it: names, patterns in
 // CLDR's letters, and phrases of time. Where there is no ICU it is English as
 // the United States writes it. Not for two threads at once.

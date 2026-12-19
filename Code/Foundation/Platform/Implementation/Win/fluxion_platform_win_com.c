@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* COM, for the open dialog, the shell and the known folders: ole32.dll is
  * opened the first time one of them is wanted, once for the process, and
  * kept. A program that never asks never loads it. */

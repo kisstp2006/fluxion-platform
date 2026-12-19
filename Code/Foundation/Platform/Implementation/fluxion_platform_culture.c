@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A culture: one locale's names and patterns, read once from the system's ICU,
  * and its way of counting and saying how long ago, asked each time. Where
  * there is no ICU it is English as the United States writes it - what CLDR's

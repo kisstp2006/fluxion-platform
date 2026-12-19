@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The freedesktop.org Trash specification: the file goes into files in
  * $XDG_DATA_HOME/Trash, and a .trashinfo of the same name into info beside
  * it, saying where it was and when it went - what a file manager's Restore

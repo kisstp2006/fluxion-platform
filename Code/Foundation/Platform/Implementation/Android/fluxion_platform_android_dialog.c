@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The open dialog: the system's document picker, which FluxionActivity
  * starts and hears back from. What it chose has names to show and content
  * URIs, not paths: the names are the answer's paths, and a chosen file is

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Text input through IMM32: turning it on and off, where its window goes, and
  * the composition read as the preedit. */
 #include "fluxion_platform_win_internal.h"

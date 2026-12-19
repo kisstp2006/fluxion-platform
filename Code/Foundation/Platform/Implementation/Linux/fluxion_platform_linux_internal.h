@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What X11 and Wayland share on a Linux desktop, and the system's places
  * there. The files:
  *   fluxion_platform_linux_dbus.c      D-Bus's wire format: messages written and read

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* OpenGL through EGL on a wl_egl_window (libwayland-egl, opened with the
  * first context), sized to the window as each frame is swapped. And a
  * Vulkan surface, VK_KHR_wayland_surface. */

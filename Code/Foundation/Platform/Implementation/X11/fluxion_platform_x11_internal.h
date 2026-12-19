@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What the files of the X11 backend share. Xlib, Xrandr, Xcursor and GLX are
  * opened when it starts, never linked: their types and calls are declared
  * here as the libraries lay them out. The files:

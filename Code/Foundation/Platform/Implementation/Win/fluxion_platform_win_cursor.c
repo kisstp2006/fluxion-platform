@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The pointer: its shape, a cursor image, window icons, and holding it in a
  * window (captured, disabled, confined) with raw motion. */
 #include "fluxion_platform_win_internal.h"

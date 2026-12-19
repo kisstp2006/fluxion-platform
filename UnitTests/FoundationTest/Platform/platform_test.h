@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What the platform's C tests share: a context with one hidden window, and
  * the parts of the context a test looks inside. */
 #ifndef FLUXION_PLATFORM_TEST_H

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // What a window, a monitor, a controller and the text input are described by.
 // The structs the C core lays out are laid out the same here; what holds
 // strings is a class, turned into the C struct for the one call.

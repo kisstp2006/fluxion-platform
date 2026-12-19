@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The clipboard's text: valid UTF-8 in, lines ended by \n out. */
 #include "fluxion_platform_internal.h"
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Controllers through evdev: every /dev/input/event node with X and Y axes
  * and a joystick or gamepad button is one, looked for again once a second.
  * A pad the kernel lays out as its gamepad spec says (BTN_SOUTH and the rest)

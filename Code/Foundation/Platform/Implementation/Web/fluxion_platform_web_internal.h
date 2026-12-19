@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A browser: a wasm32-wasi module whose windowing system is the page, reached
  * through the imports web.js supplies under "fluxion_platform" - a canvas a
  * window, what the page heard drained as records. The files:

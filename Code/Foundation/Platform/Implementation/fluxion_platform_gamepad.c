@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Controllers: SDL-style mappings over what the backend reads raw. */
 #include "fluxion_platform_internal.h"
 

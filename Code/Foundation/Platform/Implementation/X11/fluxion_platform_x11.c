@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The X11 backend: the server reached through Xlib, opened when the backend
  * is; a pipe beside the connection that post writes to and wait listens on. */
 #include "fluxion_platform_x11_internal.h"

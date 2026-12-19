@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Monitors: their geometry and current mode on enumeration, every mode only
  * when asked; and fullscreen, borderless or with a mode of its own. */
 #include "fluxion_platform_win_internal.h"

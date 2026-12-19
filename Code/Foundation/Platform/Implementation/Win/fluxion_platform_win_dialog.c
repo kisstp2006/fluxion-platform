@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The system's open dialog, IFileOpenDialog, on a thread of its own: it is
  * modal, and shown from the program's thread it would hold every event until
  * it closed. COM is ole32.dll's, opened for the first one. The request is turned

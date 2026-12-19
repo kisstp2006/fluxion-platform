@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The Win32 backend: opening it, the pump, and the table of its calls. The
  * other parts are in the fluxion_platform_win_*.c beside this one.
  *

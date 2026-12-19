@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Outputs as the compositor describes them - place, size, modes, scale,
  * name - and the monitors they are; which a window is on, by the outputs its
  * surface entered; and fullscreen, which only the compositor sizes: a

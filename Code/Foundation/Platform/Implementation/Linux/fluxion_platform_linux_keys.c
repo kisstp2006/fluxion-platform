@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Where a key is, as the Linux kernel numbers it (input-event-codes.h): X11
  * hands out the same numbers plus eight, Wayland as they are, and neither
  * depends on the layout. A code not named here is KEY_UNKNOWN, a key on

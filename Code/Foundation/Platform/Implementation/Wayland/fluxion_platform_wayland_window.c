@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Windows: a wl_surface made an xdg toplevel. The compositor proposes a
  * size and a state in configure; the size is taken as the xdg_surface's
  * configure is acknowledged, and a size of 0 leaves the window's own. Where

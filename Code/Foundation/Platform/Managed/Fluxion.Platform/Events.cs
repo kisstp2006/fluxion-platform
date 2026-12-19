@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // An event, as the C core lays it out: a kind, a window, and the part of it
 // the kind fills.
 using System.Runtime.InteropServices;

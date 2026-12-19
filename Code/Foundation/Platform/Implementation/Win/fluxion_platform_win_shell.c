@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A file, a folder or an address handed to the shell: opened in whatever the
  * person opens that kind of thing with, or shown in Explorer. Each says what
  * went wrong rather than starting a program and hoping: Explorer's exit code

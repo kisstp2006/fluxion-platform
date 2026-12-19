@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The pump: the end of a frame (web.js's sync, which in a program whose main
  * is a loop hands the browser control until the next animation frame), then
  * what the page heard, drained as records and turned into events. A drop's

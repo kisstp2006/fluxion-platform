@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 //
 // The one piece of Java fluxion-platform has: a NativeActivity that hears the
 // answer to an activity it started, and that has a text field for a soft

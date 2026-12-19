@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Windows: making them, their size, place, state and frame, and the user's
  * settings that go with them. */
 #include "fluxion_platform_win_internal.h"

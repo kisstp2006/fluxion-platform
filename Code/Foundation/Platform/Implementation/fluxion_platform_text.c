@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* UTF-8, UTF-16 and WTF-8 for the backends, and the text input of a window:
  * its area and field, the composition and the edited text. */
 #include "fluxion_platform_internal.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What needs no context: the system's folders and fonts, the trash and the
  * shell (only with what is not there: nothing is started or thrown away), and
  * the person's culture - English everywhere, and the system's own where it

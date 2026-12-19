@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Handing over to the desktop: the freedesktop.org calls where a session bus
  * answers them - the portal's OpenURI, which a sandboxed program has to use,
  * and the file manager's ShowItems - and xdg-open otherwise. */

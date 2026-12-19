@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Text. What a key types is what KeyEvent's character map says. A soft
  * keyboard types into FluxionActivity's text bar, a field over the keyboard:
  * while the program edits a field of its own the bar shows that field, and

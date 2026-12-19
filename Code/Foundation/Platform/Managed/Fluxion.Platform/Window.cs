@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // A window: the number its context gave it. One destroyed is never named
 // again, and a call naming it does nothing.
 namespace Fluxion.Platform;

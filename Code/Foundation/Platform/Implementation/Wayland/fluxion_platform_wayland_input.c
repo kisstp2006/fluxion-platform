@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The seat: its pointer - entered, moved, pressed, scrolled - and its
  * keyboard, whose keys are the kernel's codes and whose text is what xkb
  * makes of them with the keymap the compositor sends. */

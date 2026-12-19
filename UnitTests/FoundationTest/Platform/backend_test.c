@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The backend's own: waking a wait from another thread, a short wait that is
  * short, and on Windows the messages a window gets turned into events. */
 #ifndef _WIN32

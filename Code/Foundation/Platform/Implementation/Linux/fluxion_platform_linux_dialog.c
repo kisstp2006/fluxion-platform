@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The open dialog on a Linux desktop, on a thread of its own: the desktop
  * portal's where the session has one, zenity's or kdialog's where it does
  * not. The request is copied before the thread starts; the thread writes

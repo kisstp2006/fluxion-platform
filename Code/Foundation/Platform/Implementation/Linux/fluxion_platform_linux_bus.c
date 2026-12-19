@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The session bus, spoken to over its socket with no library: the address
  * from DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus, the EXTERNAL login
  * with the user's id, Hello for a name, then calls matched to their replies

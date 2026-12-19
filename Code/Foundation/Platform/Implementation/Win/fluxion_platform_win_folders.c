@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The known folders, as the shell says where they are: documents redirected
  * to OneDrive are where a program finds them. Settings and data go in the
  * roaming profile, which follows the person; what can be made again in the

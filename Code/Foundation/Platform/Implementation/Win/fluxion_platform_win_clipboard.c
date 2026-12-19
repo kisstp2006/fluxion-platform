@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The clipboard's text, CF_UNICODETEXT with CRLF, owned by the wake window. */
 #include "fluxion_platform_win_internal.h"
 

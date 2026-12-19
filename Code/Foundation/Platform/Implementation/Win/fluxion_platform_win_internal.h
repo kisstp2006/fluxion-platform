@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What the files of the Win32 backend share: its state, a window's, and the
  * calls one file makes into another. Each file has one part of it:
  *   fluxion_platform_win.c            opening, the pump, waking it, the table

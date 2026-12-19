@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A program found on PATH, run with fork and execve and waited for: xdg-open
  * returns once what it opens has started, and one still going after a while
  * is left to a thread that reaps it. */

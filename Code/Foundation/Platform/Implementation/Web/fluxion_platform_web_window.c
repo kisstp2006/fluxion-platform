@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A window is a canvas, found in the page or made in it, sized in CSS
  * pixels with a drawing buffer of its own; its title is the page's. Its
  * context is WebGL - OpenGL ES 2.0 as WebGL 1, 3.0 as WebGL 2 - drawn with

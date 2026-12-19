@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Controllers, as the input queue reports them: a device's keys and axes,
  * read into a slot of its own the first time it is heard, in the layout
  * Android gives every controller - so each is mapped as it comes. */

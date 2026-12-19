@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Android: a NativeActivity whose callbacks, on the system's thread, are
  * written to a pipe the program's thread reads as it pumps; one window, the
  * activity's; and FluxionActivity.java for what only Java can do. The files:

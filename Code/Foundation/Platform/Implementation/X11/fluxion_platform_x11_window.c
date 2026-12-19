@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Windows: made with an OpenGL visual when asked, titled in UTF-8, placed,
  * sized and limited through the window manager's hints, and their state -
  * maximized, above, wanting attention - asked of it by _NET_WM_STATE. */

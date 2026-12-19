@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The clipboard: the system's ClipboardManager, asked for once. Text set is
  * a plain-text clip; text read is the first item of whatever clip holds
  * text, as the item would paste. */

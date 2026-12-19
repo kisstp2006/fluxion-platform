@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The activity: its callbacks, on the system's thread, become a byte on a
  * pipe the program's thread reads as it pumps, and those that hand something
  * over wait until it was taken. fx_platform_android_main runs on a thread of

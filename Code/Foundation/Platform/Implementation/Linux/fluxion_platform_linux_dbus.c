@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* D-Bus's wire format, as much as a portal call needs: a method call written
  * little-endian, and any message read, in either byte order. Values are
  * aligned to their size from the message's start; an array's length counts

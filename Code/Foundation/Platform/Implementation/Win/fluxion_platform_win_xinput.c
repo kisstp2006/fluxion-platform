@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Controllers through XInput: four slots, the Xbox layout, so every pad is
  * mapped without a mapping file. Asking about an empty slot takes from a
  * fraction of a millisecond to several, so the pump never does: a thread of

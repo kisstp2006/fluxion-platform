@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The system's fonts, as files: asked of the system rather than guessed from a
  * list, since Segoe UI is not the interface font on a Chinese Windows. A
  * family becomes a file through the registry's list of installed fonts - the

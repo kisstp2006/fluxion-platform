@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The library, what can go wrong, and the numbers the C core names: keys,
 // buttons, modifiers and the rest, at the C ABI's values.
 using System.Runtime.CompilerServices;

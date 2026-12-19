@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What a key types: the input method's UTF-8 where there is one - each
  * window its own input context, composing as the method does it, the spot
  * under the caret - and XLookupString's Latin-1 where there is not. */

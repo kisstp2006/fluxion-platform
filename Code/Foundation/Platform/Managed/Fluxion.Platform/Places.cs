@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The system's places: its folders and fonts, its trash, and what opens a
 // file, a folder or a link. None needs a context.
 namespace Fluxion.Platform;

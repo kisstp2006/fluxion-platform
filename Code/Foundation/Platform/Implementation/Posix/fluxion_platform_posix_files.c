@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Paths on a POSIX system: made whole without following links - a link moved
  * to the trash is the link, not what it points at - and the first of a list of
  * the places a system keeps a file that is there. */

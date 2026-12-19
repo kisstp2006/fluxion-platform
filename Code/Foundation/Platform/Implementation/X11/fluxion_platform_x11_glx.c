@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* OpenGL through GLX: libGL opened for the first window that asks, a
  * framebuffer config chosen for what it asks, and a context made with
  * glXCreateContextAttribsARB - or the old way, for OpenGL 1 only. And a

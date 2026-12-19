@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The protocols beyond the core this backend speaks, as tables the library
  * marshals by: xdg-shell, pointer constraints, relative pointer, xdg-foreign
  * (a toplevel's handle, for the portal's dialog) and xdg-decoration. An

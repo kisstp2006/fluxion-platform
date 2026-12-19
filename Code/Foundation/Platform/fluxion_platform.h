@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Fluxion Platform: windows, input and the event loop, on whatever this
  * machine has - Win32, X11 or Wayland (chosen when the program starts, not
  * when it is built), Android, and a browser's canvas.

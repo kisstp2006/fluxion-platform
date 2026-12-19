@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The context: making and ending one, its backends, the queue the pump fills
  * and poll reads, and the lists and arena the backends fill. The rest of the
  * API is in the fluxion_platform_*.c beside this, the backends in Win/,

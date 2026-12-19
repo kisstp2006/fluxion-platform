@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Monitors, their video modes (asked per monitor when first wanted) and
  * fullscreen. */
 #include "fluxion_platform_internal.h"

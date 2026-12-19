@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The XDG base directories - $XDG_CONFIG_HOME and the rest, a relative value
  * ignored as the spec says - and the documents folder user-dirs.dirs names in
  * the desktop's language; without one ~/Documents where it is there. */

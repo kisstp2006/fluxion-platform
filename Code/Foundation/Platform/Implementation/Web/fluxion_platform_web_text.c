@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Text: a hidden text field stands between the keyboard and the canvas, so
  * an input method has somewhere to compose and a phone a keyboard to show;
  * the text bar web.js shows over a phone's keyboard edits the program's

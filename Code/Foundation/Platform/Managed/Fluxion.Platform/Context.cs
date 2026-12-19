@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // A connection to the windowing system: the event loop, and what is the
 // context's rather than one window's - monitors, the clipboard, dialogs,
 // polled input and controllers. Used from the thread that made it; Post is

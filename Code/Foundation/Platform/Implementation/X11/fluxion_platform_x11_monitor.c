@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Monitors: each connected RandR output with a CRTC, its work area what
  * _NET_WORKAREA leaves of it; without RandR the root window, whole.
  * Fullscreen is _NET_WM_STATE_FULLSCREEN over the monitor's rectangle, and

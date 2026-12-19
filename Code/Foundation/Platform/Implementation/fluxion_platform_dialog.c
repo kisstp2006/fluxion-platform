@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The system's file dialog: filters checked here, the answer an event, the
  * chosen files read on asking. */
 #include "fluxion_platform_internal.h"

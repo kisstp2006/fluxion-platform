@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* libxkbcommon, opened when a compositor first sends a keymap: what a key is
  * with nothing held, and what it types - through the locale's compose table
  * where the library has one, so dead keys and Compose sequences work. */

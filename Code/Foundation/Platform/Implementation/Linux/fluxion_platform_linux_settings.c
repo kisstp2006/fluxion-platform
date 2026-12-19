@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What the desktop says about wheels, double clicks and carets: KDE writes it
  * into kdeglobals' [KDE] group; elsewhere the usual values stand. */
 #include "fluxion_platform_linux_internal.h"

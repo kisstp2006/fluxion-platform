@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* OpenGL and OpenGL ES through EGL, as Wayland and Android both reach them:
  * libEGL opened for the first window that asks, one display for the backend,
  * a config chosen for what the window asks, and a context and a surface

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The event loop's costs, timed on this machine's windowing system: an idle
  * pump, a wake from the same thread and from another, a timed wait with
  * nothing to end it, a resize round trip, a title, a window made and

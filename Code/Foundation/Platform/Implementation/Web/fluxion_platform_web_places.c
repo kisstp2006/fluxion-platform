@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* A page's places: web.js's file system keeps what the program writes under
  * /user, kept with the page, and what can be made again under /tmp; fonts
  * are the files the page put in /fonts. A link opens in a new tab. The

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The Recycle Bin, through SHFileOperationW with "allow undo": the call
  * Explorer's own Delete makes. Something the bin cannot take - on a drive with
  * none, or too big for it - is asked about by the shell before it is deleted
