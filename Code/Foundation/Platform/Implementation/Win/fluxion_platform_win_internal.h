@@ -126,7 +126,7 @@ typedef struct win_window {
     uint32_t fb_width, fb_height;
     /* The pointer. */
     double last_x, last_y;
-    bool has_position, focused, held, frame_click, raw_motion, has_raw_last;
+    bool has_position, inside, focused, held, frame_click, raw_motion, has_raw_last;
     fx_platform_cursor_mode mode;
     HCURSOR shape, image;
     HICON icon_small, icon_big;

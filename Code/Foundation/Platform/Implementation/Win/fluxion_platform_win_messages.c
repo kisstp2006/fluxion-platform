@@ -171,6 +171,12 @@ static bool handle(win_impl *self, win_window *win, HWND hwnd, UINT message, WPA
     }
     case WM_MOUSEMOVE: {
         double x = (int16_t)(lparam & 0xFFFF), y = (int16_t)((lparam >> 16) & 0xFFFF);
+        if (!win->inside) {
+            /* Windows says once that the pointer left, each time it is asked to. */
+            TRACKMOUSEEVENT leave = {sizeof leave, TME_LEAVE, hwnd, 0};
+            win->inside = TrackMouseEvent(&leave);
+            fx__win_push_state(self, FX_PLATFORM_EVENT_CURSOR_ENTER, id, true);
+        }
         fx_platform_event e = {.kind = FX_PLATFORM_EVENT_CURSOR, .window = id};
         if (win->mode == FX_PLATFORM_CURSOR_DISABLED) {
             if (!win->held || win->raw_motion) return true;
@@ -190,6 +196,10 @@ static bool handle(win_impl *self, win_window *win, HWND hwnd, UINT message, WPA
         fx__win_push(self, e);
         return true;
     }
+    case WM_MOUSELEAVE:
+        win->inside = false;
+        fx__win_push_state(self, FX_PLATFORM_EVENT_CURSOR_ENTER, id, false);
+        return true;
     case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK: case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK:
     case WM_MBUTTONDOWN: case WM_MBUTTONUP: case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK: {
         fx_platform_event e = {.kind = FX_PLATFORM_EVENT_MOUSE_BUTTON, .window = id};
@@ -201,6 +211,9 @@ static bool handle(win_impl *self, win_window *win, HWND hwnd, UINT message, WPA
                                                            : FX_PLATFORM_MOUSE_5;
         e.button.double_click = message == WM_LBUTTONDBLCLK || message == WM_RBUTTONDBLCLK || message == WM_MBUTTONDBLCLK || message == WM_XBUTTONDBLCLK;
         bool down = e.button.double_click || message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN || message == WM_MBUTTONDOWN || message == WM_XBUTTONDOWN;
+        /* While a button is held the window keeps the mouse, so a drag that ends outside it still ends. */
+        if (down) SetCapture(hwnd);
+        else if (!(wparam & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2)) && GetCapture() == hwnd) ReleaseCapture();
         e.button.action = down ? FX_PLATFORM_PRESS : FX_PLATFORM_RELEASE;
         e.button.mods = fx__win_read_mods(self);
         e.button.x = (int16_t)(lparam & 0xFFFF), e.button.y = (int16_t)((lparam >> 16) & 0xFFFF);

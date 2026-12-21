@@ -141,6 +141,20 @@ static void test_messages(void) {
     send_and_pump(&f, WM_MOUSEMOVE, 0, 5 | 5 << 16, events, 64);
     n = send_and_pump(&f, WM_MOUSEMOVE, 0, 8 | 9 << 16, events, 64);
     FX_CHECK((e = find(events, n, FX_PLATFORM_EVENT_CURSOR)) && e->cursor.x == 8 && e->cursor.dx == 3 && e->cursor.dy == 4);
+    /* A button held keeps the mouse, so its release is heard outside the window too, until the last one is up. */
+    HWND hwnd = (HWND)fx_platform_window_native(f.ctx, f.win);
+    send_and_pump(&f, WM_LBUTTONDOWN, MK_LBUTTON, 5 | 5 << 16, events, 64);
+    FX_CHECK(GetCapture() == hwnd);
+    send_and_pump(&f, WM_RBUTTONDOWN, MK_LBUTTON | MK_RBUTTON, 5 | 5 << 16, events, 64);
+    send_and_pump(&f, WM_LBUTTONUP, MK_RBUTTON, 5 | 5 << 16, events, 64);
+    FX_CHECK(GetCapture() == hwnd);
+    send_and_pump(&f, WM_RBUTTONUP, 0, 5 | 5 << 16, events, 64);
+    FX_CHECK(GetCapture() != hwnd);
+    /* The pointer says when it leaves the window, and when it is back. */
+    n = send_and_pump(&f, WM_MOUSELEAVE, 0, 0, events, 64);
+    FX_CHECK((e = find(events, n, FX_PLATFORM_EVENT_CURSOR_ENTER)) && !e->state.value);
+    n = send_and_pump(&f, WM_MOUSEMOVE, 0, 8 | 9 << 16, events, 64);
+    FX_CHECK((e = find(events, n, FX_PLATFORM_EVENT_CURSOR_ENTER)) && e->state.value && find(events, n, FX_PLATFORM_EVENT_CURSOR));
     /* Closing asks; it does not close. */
     n = send_and_pump(&f, WM_CLOSE, 0, 0, events, 64);
     FX_CHECK(find(events, n, FX_PLATFORM_EVENT_CLOSE) && fx_platform_window_alive(f.ctx, f.win));
