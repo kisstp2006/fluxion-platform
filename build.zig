@@ -69,7 +69,7 @@ const wayland_sources: []const []const u8 = &.{
 };
 
 pub fn build(b: *std.Build) void {
-    const target = b.standardTargetOptions(.{});
+    const target = b.standardTargetOptions(.{ .default_target = oldestProcessor(b) });
     const optimize = b.standardOptimizeOption(.{});
     // The core is always optimised: a Debug build of it says nothing.
     const core_optimize: std.lang.Optimize = if (optimize == .debug) .fast else optimize;
@@ -232,4 +232,13 @@ fn addAndroidDex(b: *std.Build, source: std.Build.LazyPath) void {
     dex.addFileArg2(classes.path(b, "dev/fluxion/platform/FluxionActivity.class"), .{});
 
     step.dependOn(&b.addInstallFile(out.path(b, "classes.dex"), "android/classes.dex").step);
+}
+
+/// The oldest processor the library runs on, stated so that it does not depend
+/// on the building computer's own: x86-64-v3 (AVX2 and FMA), as the games
+/// compiled ahead of time are for. `-Dcpu` names another. A computer of another
+/// kind builds for itself.
+fn oldestProcessor(b: *std.Build) std.Target.Query {
+    if (b.graph.host.result.cpu.arch != .x86_64) return .{};
+    return .{ .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v3 } };
 }

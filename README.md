@@ -161,6 +161,10 @@ The Zig API (`src/`) was replaced by this C core on 2026-12-07; a Zig program
 uses the C header (`@cImport` or `addTranslateC`). Versions up to 0.2 are the
 Zig library.
 
+On an x86-64 computer it is built for processors with AVX2 and FMA (x86-64-v3),
+whichever computer that is. `-Dcpu=` names another, `-Dcpu=native` its own; with
+`-Dtarget=` alone it is the plainest of that kind.
+
 ## Licence
 
 MIT OR Apache-2.0, at your option. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
