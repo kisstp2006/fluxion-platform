@@ -35,6 +35,7 @@ void test_gamepads(void);
 void test_dialogs(void);
 void test_windows(void);
 void test_cursor(void);
+void test_elsewhere(void);
 void test_monitors(void);
 void test_gl(void);
 void test_text_input(void);

@@ -271,6 +271,7 @@ int main(void) {
     test_dialogs();
     test_windows();
     test_cursor();
+    test_elsewhere();
     test_monitors();
     test_gl();
     test_text_input();

@@ -9,7 +9,7 @@ namespace Fluxion.Platform;
 
 public static unsafe class Library
 {
-    /// <summary>The C core's ABI version: 1 for this layer.</summary>
+    /// <summary>The C core's ABI version: 2 for this layer.</summary>
     public static uint AbiVersion => Native.fx_platform_abi_version();
 
     /// <summary>This build's backends, in the order <see cref="Backend.Auto"/> tries them.</summary>

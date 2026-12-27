@@ -25,11 +25,11 @@ static class Program
 
     static void Abi()
     {
-        Check(Library.AbiVersion == 1, "the ABI version");
+        Check(Library.AbiVersion == 2, "the ABI version");
         Check(Library.KeyName(Key.A) == "a" && Library.KeyName(Key.Unknown) is null, "key names");
         Check(Library.Supported.Length >= 1 && Library.BackendName(Backend.None) == "none", "backends");
         Check(new PlatformException(PlatformError.NotFound).Message.Length > 20, "an error's name");
-        Check(Unsafe.SizeOf<Event>() == 48 && Unsafe.SizeOf<GlConfig>() == 24 && Unsafe.SizeOf<Fluxion.Platform.Monitor>() == 132 && Unsafe.SizeOf<Gamepad>() == 212, "layouts");
+        Check(Unsafe.SizeOf<Event>() == 48 && Unsafe.SizeOf<GlConfig>() == 24 && Unsafe.SizeOf<Fluxion.Platform.Monitor>() == 132 && Unsafe.SizeOf<Gamepad>() == 212 && Unsafe.SizeOf<Elsewhere>() == 16, "layouts");
         Check(GlConfig.Default is { Major: 3, Minor: 3, DepthBits: 24, DoubleBuffer: true }, "the default OpenGL config");
         Check(Library.AxisDeadzone(0.1f, 0.2f) == 0 && Library.AxisDeadzone(1, 0.2f) == 1, "the deadzone");
     }
@@ -71,6 +71,20 @@ static class Program
             _ = ctx.HasClipboardText;
             ctx.Post();
             ctx.PumpWait(1000);
+            Check(w.Elsewhere is null && Fails(() => w.Send(new Event { Kind = EventKind.Char })) == PlatformError.Unavailable, "a window that stands by itself");
+            w.ShowElsewhere(new Elsewhere { Width = 800, Height = 600, Scale = 2 });
+            w.Send(new Event { Kind = EventKind.Char, Character = new() { Codepoint = 'k' } });
+            w.CursorMode = CursorMode.Disabled;
+            w.CursorShape = CursorShape.PointingHand;
+            w.SetTextInputArea(3, 4, 1, 20);
+            Check(w.Elsewhere is { Width: 800, Scale: 2, Focused: false } && w.Size == (400, 300) && w.FramebufferSize == (800, 600), "a window shown elsewhere");
+            Check(w is { CursorMode: CursorMode.Disabled, CursorShape: CursorShape.PointingHand, TextInputArea: { X: 3, Height: 20 } }, "what it asks for there");
+            ctx.Pump();
+            var typed = 0u;
+            while (ctx.Poll(out var e)) if (e.Kind == EventKind.Char && e.Window == w.Id) typed = e.Character.Codepoint;
+            Check(typed == 'k', "what is typed there");
+            w.ShowItself();
+            Check(w.Elsewhere is null && w.Size == (width, height), "a window by itself again");
             w.Destroy();
             Check(!w.Alive && ctx.WindowCount == 0, "a window gone");
         }

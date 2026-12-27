@@ -48,6 +48,13 @@ fn void a_hidden_window() @test
 	assert(ctx.gamepads().len == platform::MAX_GAMEPADS);
 	ctx.post();
 	ctx.pump_wait(1000)!!;
+	ctx.show_elsewhere(w, { .width = 800, .height = 600, .scale = 2 })!!;
+	platform::Elsewhere there;
+	assert(ctx.is_elsewhere(w, &there) && there.width == 800 && ctx.size(w)[0] == 400);
+	platform::Event typed = { .kind = platform::EventKind.CHAR };
+	ctx.send(w, &typed)!!;
+	ctx.show_itself(w)!!;
+	assert(!ctx.is_elsewhere(w));
 	ctx.destroy_window(w);
 	assert(!ctx.alive(w));
 }

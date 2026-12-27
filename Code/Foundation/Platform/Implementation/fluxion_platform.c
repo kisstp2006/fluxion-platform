@@ -157,12 +157,19 @@ void fx_platform_free(void *memory) {
 
 /* --- Events ------------------------------------------------------------------- */
 
-void fx__push(fx_platform_context *ctx, const fx_platform_event *e) {
+void fx__queue(fx_platform_context *ctx, const fx_platform_event *e) {
     if (!GROW(ctx->events, ctx->cap, ctx->len + 1)) {
         ctx->push_failed = true;
         return;
     }
     ctx->events[ctx->len++] = *e;
+}
+
+void fx__push(fx_platform_context *ctx, const fx_platform_event *e) {
+    /* Of a window that another program shows, the system knows only that it is hidden. */
+    fx__entry *w = e->window ? fx__entry_of(ctx, e->window) : NULL;
+    if (w && w->is_elsewhere && e->kind != FX_PLATFORM_EVENT_CLOSE && e->kind != FX_PLATFORM_EVENT_FILE_DIALOG) return;
+    fx__queue(ctx, e);
 }
 
 void *fx__arena_alloc(fx_platform_context *ctx, size_t size) {

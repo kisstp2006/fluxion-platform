@@ -151,7 +151,15 @@ bool fx_platform_window_text_input(const fx_platform_context *ctx, fx_platform_w
 
 fx_platform_error fx_platform_window_set_text_input_area(fx_platform_context *ctx, fx_platform_window w, int32_t x, int32_t y, uint32_t width,
                                                          uint32_t height) {
-    WINDOW_CALL(set_text_input_area, x, y, width, height);
+    fx__entry *e = fx__entry_of(ctx, w);
+    if (!e || !ctx->vt->set_text_input_area) return FX_PLATFORM_UNAVAILABLE;
+    e->text_area = (fx_platform_rect){x, y, width, height};
+    return e->is_elsewhere ? FX_PLATFORM_OK : ctx->vt->set_text_input_area(ctx->impl, e->native, x, y, width, height);
+}
+
+fx_platform_rect fx_platform_window_text_input_area(const fx_platform_context *ctx, fx_platform_window w) {
+    fx__entry *e = fx__entry_of(ctx, w);
+    return e ? e->text_area : (fx_platform_rect){0};
 }
 
 fx_platform_error fx_platform_window_set_text_input_field(fx_platform_context *ctx, fx_platform_window w, const fx_platform_text_field *field) {

@@ -222,6 +222,7 @@ internal static unsafe class Native
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern bool fx_platform_window_raw_mouse_motion(void* ctx, uint w);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_cursor_pos(void* ctx, uint w, double x, double y);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_cursor_shape(void* ctx, uint w, CursorShape shape);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern CursorShape fx_platform_window_cursor_shape(void* ctx, uint w);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_cursor_image(void* ctx, uint w, Image* image);
 
     // --- Monitors and fullscreen ---------------------------------------------------------
@@ -234,6 +235,12 @@ internal static unsafe class Native
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_fullscreen(void* ctx, uint w, Fullscreen* wanted);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern Fullscreen fx_platform_window_fullscreen(void* ctx, uint w);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern nint fx_platform_window_monitor(void* ctx, uint w);
+
+    // --- A window shown by another program ------------------------------------------------
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_show_elsewhere(void* ctx, uint w, Elsewhere* where);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern bool fx_platform_window_is_elsewhere(void* ctx, uint w, Elsewhere* where);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_send(void* ctx, uint w, Event* e);
 
     // --- OpenGL and Vulkan -----------------------------------------------------------------
 
@@ -252,6 +259,7 @@ internal static unsafe class Native
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_text_input(void* ctx, uint w, bool on);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern bool fx_platform_window_text_input(void* ctx, uint w);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_text_input_area(void* ctx, uint w, int x, int y, uint width, uint height);
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern TextArea fx_platform_window_text_input_area(void* ctx, uint w);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern void fx_platform_preedit_get(void* ctx, Preedit* out_);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern PlatformError fx_platform_window_set_text_input_field(void* ctx, uint w, TextField* field);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)] internal static extern EditedText fx_platform_edited_text_get(void* ctx);

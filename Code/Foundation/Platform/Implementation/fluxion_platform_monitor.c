@@ -76,7 +76,7 @@ fx_platform_error fx_platform_window_set_fullscreen(fx_platform_context *ctx, fx
         if (wanted->monitor >= n) return FX_PLATFORM_UNAVAILABLE;
         target = &list[wanted->monitor];
     }
-    fx_platform_error err = ctx->vt->set_fullscreen(ctx->impl, e->native, wanted, target);
+    fx_platform_error err = e->is_elsewhere ? FX_PLATFORM_OK : ctx->vt->set_fullscreen(ctx->impl, e->native, wanted, target);
     if (!err) fx__entry_of(ctx, w)->fullscreen = *wanted;
     return err;
 }

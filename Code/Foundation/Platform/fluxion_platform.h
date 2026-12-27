@@ -35,7 +35,7 @@
 
 #include "fluxion_basics.h"
 
-#define FX_PLATFORM_ABI_VERSION 1u
+#define FX_PLATFORM_ABI_VERSION 2u
 
 #if !defined(FX_PLATFORM_SHARED)
 #define FX_PLATFORM_API
@@ -365,6 +365,8 @@ FX_PLATFORM_API bool fx_platform_window_set_raw_mouse_motion(fx_platform_context
 FX_PLATFORM_API bool fx_platform_window_raw_mouse_motion(const fx_platform_context *ctx, fx_platform_window w);
 FX_PLATFORM_API fx_platform_error fx_platform_window_set_cursor_pos(fx_platform_context *ctx, fx_platform_window w, double x, double y);
 FX_PLATFORM_API fx_platform_error fx_platform_window_set_cursor_shape(fx_platform_context *ctx, fx_platform_window w, fx_platform_cursor_shape shape);
+/* The last that was set, which a cursor image does not change. */
+FX_PLATFORM_API fx_platform_cursor_shape fx_platform_window_cursor_shape(const fx_platform_context *ctx, fx_platform_window w);
 /* NULL: back to the shape. */
 FX_PLATFORM_API fx_platform_error fx_platform_window_set_cursor_image(fx_platform_context *ctx, fx_platform_window w, const fx_platform_image *image);
 
@@ -414,6 +416,30 @@ FX_PLATFORM_API fx_platform_fullscreen fx_platform_window_fullscreen(const fx_pl
 /* The monitor the window is mostly on: -1 when there are none. */
 FX_PLATFORM_API ptrdiff_t fx_platform_window_monitor(fx_platform_context *ctx, fx_platform_window w);
 
+/* --- A window shown by another program -------------------------------------- */
+
+/* Where the picture of a window is seen that another program shows, as an
+ * editor shows the game it plays in a view of its own. */
+typedef struct fx_platform_elsewhere {
+    uint32_t width, height; /* the picture's, in pixels */
+    float scale;            /* the content scale there; 0 is 1 */
+    bool focused;           /* whether the person's keys go to it */
+} fx_platform_elsewhere;
+
+/* Takes a window off the screen, for as long as another program shows it. It
+ * answers as one of that size and scale, and says by its events when these
+ * change, by another call. What the program asks of it, to be shown, to fill
+ * the screen, to hold the pointer, is kept and not done: the program needs to
+ * know nothing of it. The other program asks what it wants by
+ * fx_platform_window_cursor_mode and the like. NULL: it stands by itself
+ * again, as the program last asked. UNAVAILABLE where windows cannot be hidden. */
+FX_PLATFORM_API fx_platform_error fx_platform_window_show_elsewhere(fx_platform_context *ctx, fx_platform_window w, const fx_platform_elsewhere *where);
+/* Whether it is, and where. */
+FX_PLATFORM_API bool fx_platform_window_is_elsewhere(const fx_platform_context *ctx, fx_platform_window w, fx_platform_elsewhere *where);
+/* What the person did to its picture there: a key, a character, the pointer's or a finger's doing, or a wish to close it. It comes with the next
+ * pump, as though the system had said it. UNAVAILABLE for another event, and for a window that is not elsewhere. */
+FX_PLATFORM_API fx_platform_error fx_platform_window_send(fx_platform_context *ctx, fx_platform_window w, const fx_platform_event *e);
+
 /* --- OpenGL and Vulkan ---------------------------------------------------- */
 
 /* The calling convention of OpenGL's functions, APIENTRY: for casting a proc. */
@@ -450,6 +476,8 @@ FX_PLATFORM_API bool fx_platform_window_text_input(const fx_platform_context *ct
 /* Where the caret is, in the window: where an input method puts its window. */
 FX_PLATFORM_API fx_platform_error fx_platform_window_set_text_input_area(fx_platform_context *ctx, fx_platform_window w,
                                                                          int32_t x, int32_t y, uint32_t width, uint32_t height);
+/* The last that was set. */
+FX_PLATFORM_API fx_platform_rect fx_platform_window_text_input_area(const fx_platform_context *ctx, fx_platform_window w);
 
 /* What an input method is composing, not yet typed. */
 typedef struct fx_platform_preedit {

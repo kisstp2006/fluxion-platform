@@ -4,6 +4,11 @@
  * done or refused by name; a window that is not there refuses every one. */
 #include "platform_test.h"
 
+#if FX_PLATFORM_WINDOWS
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
 static void settle(fx_platform_context *ctx, int pumps, int32_t ms) {
     for (int i = 0; i < pumps; i++) fx_platform_pump_wait(ctx, ms);
 }
@@ -167,6 +172,142 @@ void test_cursor(void) {
     FX_CHECK(fx_platform_window_set_cursor_shape(none, 1, FX_PLATFORM_CURSOR_IBEAM) == FX_PLATFORM_UNAVAILABLE);
     FX_CHECK(fx_platform_window_set_cursor_image(none, 1, NULL) == FX_PLATFORM_UNAVAILABLE);
     FX_CHECK(!fx_platform_window_set_raw_mouse_motion(none, 1, true) && !fx_platform_window_raw_mouse_motion(none, 1));
+    fx_platform_destroy(none);
+}
+
+static const fx_platform_event *heard(const fx_platform_event *events, size_t n, fx_platform_event_kind kind) {
+    for (size_t i = 0; i < n; i++)
+        if (events[i].kind == kind) return &events[i];
+    return NULL;
+}
+
+/* A window that another program shows: hidden, and none the wiser. */
+void test_elsewhere(void) {
+    fixture f;
+    fx_platform_elsewhere there = {900, 600, 1.5f, false}, asked;
+    if (fixture_open(&f, true, NULL)) {
+        fx_platform_context *ctx = f.ctx;
+        fx_platform_window w = f.win;
+        fx_platform_event events[64];
+        settle(ctx, 20, 10);
+        uint32_t before[2], now[2];
+        float scale[2];
+        fx_platform_window_framebuffer_size(ctx, w, &before[0], &before[1]);
+        FX_CHECK(!fx_platform_window_is_elsewhere(ctx, w, NULL));
+        FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_KEY}) == FX_PLATFORM_UNAVAILABLE);
+        ALLOWED(fx_platform_window_set_cursor_mode(ctx, w, FX_PLATFORM_CURSOR_DISABLED));
+        pump_all(ctx, events, 64);
+        fx_platform_error err = fx_platform_window_show_elsewhere(ctx, w, &there);
+        if (err) { /* a system whose windows cannot be hidden */
+            FX_CHECK(err == FX_PLATFORM_UNAVAILABLE && !fx_platform_window_is_elsewhere(ctx, w, NULL));
+            fixture_close(&f);
+            return;
+        }
+        FX_CHECK(fx_platform_window_is_elsewhere(ctx, w, &asked) && asked.width == 900 && asked.height == 600 && asked.scale == 1.5f && !asked.focused);
+        /* It answers as the one that is seen, and says so. */
+        fx_platform_window_framebuffer_size(ctx, w, &now[0], &now[1]);
+        FX_CHECK(now[0] == 900 && now[1] == 600);
+        fx_platform_window_size(ctx, w, &now[0], &now[1]);
+        FX_CHECK(now[0] == 600 && now[1] == 400);
+        fx_platform_window_content_scale(ctx, w, &scale[0], &scale[1]);
+        FX_CHECK(scale[0] == 1.5f && scale[1] == 1.5f && !fx_platform_window_is_focused(ctx, w));
+        size_t n = pump_all(ctx, events, 64);
+        const fx_platform_event *e = heard(events, n, FX_PLATFORM_EVENT_FRAMEBUFFER_RESIZE);
+        FX_CHECK(e && e->window == w && e->size.width == 900 && e->size.height == 600);
+        FX_CHECK((e = heard(events, n, FX_PLATFORM_EVENT_SCALE)) || before[0] == 600);
+#if FX_PLATFORM_WINDOWS
+        HWND hwnd = (HWND)fx_platform_window_native(ctx, w);
+        FX_CHECK(!IsWindowVisible(hwnd));
+        POINT pointer, after;
+        GetCursorPos(&pointer);
+        RECT clip, desk = {GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), 0, 0};
+        DEVMODEW mode = {.dmSize = sizeof mode}, still = {.dmSize = sizeof still};
+        EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &mode);
+#endif
+        /* What the program asks is kept, and shows nothing. */
+        FX_CHECK(fx_platform_window_cursor_mode(ctx, w) == FX_PLATFORM_CURSOR_DISABLED);
+        FX_CHECK(fx_platform_window_set_cursor_mode(ctx, w, FX_PLATFORM_CURSOR_CAPTURED) == FX_PLATFORM_OK);
+        FX_CHECK(fx_platform_window_cursor_mode(ctx, w) == FX_PLATFORM_CURSOR_CAPTURED);
+        FX_CHECK(fx_platform_window_set_cursor_pos(ctx, w, 5, 5) == FX_PLATFORM_OK);
+        FX_CHECK(fx_platform_window_set_cursor_shape(ctx, w, FX_PLATFORM_CURSOR_IBEAM) == FX_PLATFORM_OK && fx_platform_window_cursor_shape(ctx, w) == FX_PLATFORM_CURSOR_IBEAM);
+        FX_CHECK(fx_platform_window_set_text_input_area(ctx, w, 10, 20, 2, 16) == FX_PLATFORM_OK && fx_platform_window_text_input_area(ctx, w).y == 20);
+        fx_platform_window_show(ctx, w);
+        FX_CHECK(fx_platform_window_focus(ctx, w) == FX_PLATFORM_OK && fx_platform_window_iconify(ctx, w) == FX_PLATFORM_OK && !fx_platform_window_is_iconified(ctx, w));
+        FX_CHECK(fx_platform_window_maximize(ctx, w) == FX_PLATFORM_OK && fx_platform_window_is_maximized(ctx, w));
+        FX_CHECK(fx_platform_window_restore(ctx, w) == FX_PLATFORM_OK && !fx_platform_window_is_maximized(ctx, w));
+        size_t monitors;
+        fx_platform_monitors(ctx, &monitors);
+        if (monitors) {
+            fx_platform_fullscreen whole = {FX_PLATFORM_EXCLUSIVE, 0, {640, 480, 32, 0}};
+            FX_CHECK(fx_platform_window_set_fullscreen(ctx, w, &whole) == FX_PLATFORM_OK && fx_platform_window_fullscreen(ctx, w).kind == FX_PLATFORM_EXCLUSIVE);
+            whole.kind = FX_PLATFORM_WINDOWED;
+            FX_CHECK(fx_platform_window_set_fullscreen(ctx, w, &whole) == FX_PLATFORM_OK && fx_platform_window_fullscreen(ctx, w).kind == FX_PLATFORM_WINDOWED);
+        }
+        ALLOWED(fx_platform_window_set_size(ctx, w, 320, 240));
+        n = pump_all(ctx, events, 64);
+        FX_CHECK(!heard(events, n, FX_PLATFORM_EVENT_FRAMEBUFFER_RESIZE) && !heard(events, n, FX_PLATFORM_EVENT_FOCUS) && !heard(events, n, FX_PLATFORM_EVENT_MAXIMIZE));
+#if FX_PLATFORM_WINDOWS
+        FX_CHECK(!IsWindowVisible(hwnd) && GetForegroundWindow() != hwnd);
+        EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &still);
+        FX_CHECK(mode.dmPelsWidth == still.dmPelsWidth && mode.dmPelsHeight == still.dmPelsHeight);
+        GetCursorPos(&after), GetClipCursor(&clip);
+        FX_CHECK(clip.left <= desk.left && clip.top <= desk.top); /* the pointer is free */
+        (void)pointer, (void)after;
+#endif
+        /* What is done to its picture is heard as though it were done here, and only what a person does. */
+        FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_KEY, .key = {FX_PLATFORM_KEY_A, FX_PLATFORM_KEY_A, 30, FX_PLATFORM_PRESS, 0}}) == FX_PLATFORM_OK);
+        FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_CURSOR, .cursor = {120, 80, 4, 2, false}}) == FX_PLATFORM_OK);
+        FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_DROP}) == FX_PLATFORM_UNAVAILABLE);
+        n = pump_all(ctx, events, 64);
+        e = heard(events, n, FX_PLATFORM_EVENT_KEY);
+        FX_CHECK(e && e->window == w && e->key.key == FX_PLATFORM_KEY_A && fx_platform_key_down(ctx, FX_PLATFORM_KEY_A));
+        double x, y;
+        fx_platform_cursor_pos(ctx, &x, &y);
+        FX_CHECK((e = heard(events, n, FX_PLATFORM_EVENT_CURSOR)) && e->cursor.dx == 4 && x == 120 && y == 80);
+        /* The keys come and go, and a key held goes with them. */
+        there.focused = true;
+        FX_CHECK(fx_platform_window_show_elsewhere(ctx, w, &there) == FX_PLATFORM_OK && fx_platform_window_is_focused(ctx, w));
+        n = pump_all(ctx, events, 64);
+        FX_CHECK((e = heard(events, n, FX_PLATFORM_EVENT_FOCUS)) && e->state.value && !heard(events, n, FX_PLATFORM_EVENT_FRAMEBUFFER_RESIZE));
+        there.focused = false;
+        fx_platform_window_show_elsewhere(ctx, w, &there);
+        n = pump_all(ctx, events, 64);
+        FX_CHECK((e = heard(events, n, FX_PLATFORM_EVENT_FOCUS)) && !e->state.value && !fx_platform_key_down(ctx, FX_PLATFORM_KEY_A));
+        there.width = 0;
+        FX_CHECK(fx_platform_window_show_elsewhere(ctx, w, &there) == FX_PLATFORM_UNAVAILABLE && fx_platform_window_is_elsewhere(ctx, w, NULL));
+        /* Back on the screen, as it was last asked to be. */
+        fx_platform_window_set_cursor_mode(ctx, w, FX_PLATFORM_CURSOR_NORMAL);
+        FX_CHECK(fx_platform_window_show_elsewhere(ctx, w, NULL) == FX_PLATFORM_OK && !fx_platform_window_is_elsewhere(ctx, w, NULL));
+        FX_CHECK(fx_platform_window_show_elsewhere(ctx, w, NULL) == FX_PLATFORM_OK);
+        n = pump_all(ctx, events, 64);
+        FX_CHECK(heard(events, n, FX_PLATFORM_EVENT_FRAMEBUFFER_RESIZE) != NULL);
+#if FX_PLATFORM_WINDOWS
+        FX_CHECK(IsWindowVisible(hwnd));
+        fx_platform_window_framebuffer_size(ctx, w, &now[0], &now[1]);
+        FX_CHECK(now[0] == 320 && now[1] == 240);
+#endif
+        fixture_close(&f);
+    }
+    /* One never shown stays hidden through it. */
+    if (fixture_open(&f, false, NULL)) {
+        there = (fx_platform_elsewhere){640, 360, 0, true};
+        if (!fx_platform_window_show_elsewhere(f.ctx, f.win, &there)) {
+            float x, y;
+            fx_platform_window_content_scale(f.ctx, f.win, &x, &y);
+            FX_CHECK(x == 1 && y == 1 && fx_platform_window_is_focused(f.ctx, f.win));
+            FX_CHECK(fx_platform_window_show_elsewhere(f.ctx, f.win, NULL) == FX_PLATFORM_OK && !fx_platform_window_is_focused(f.ctx, f.win));
+#if FX_PLATFORM_WINDOWS
+            FX_CHECK(!IsWindowVisible((HWND)fx_platform_window_native(f.ctx, f.win)));
+#endif
+        }
+        fixture_close(&f);
+    }
+    fx_platform_context *none = fx_platform_create(FX_PLATFORM_BACKEND_NONE, NULL);
+    FX_REQUIRE(none);
+    there = (fx_platform_elsewhere){640, 360, 1, true};
+    FX_CHECK(fx_platform_window_show_elsewhere(none, 1, &there) == FX_PLATFORM_UNAVAILABLE && !fx_platform_window_is_elsewhere(none, 1, &there) && !there.width);
+    FX_CHECK(fx_platform_window_send(none, 1, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_CLOSE}) == FX_PLATFORM_UNAVAILABLE);
+    FX_CHECK(fx_platform_window_cursor_shape(none, 1) == FX_PLATFORM_CURSOR_ARROW && !fx_platform_window_text_input_area(none, 1).width);
     fx_platform_destroy(none);
 }
 

@@ -27,7 +27,7 @@
 *>
 module fluxion::platform;
 
-const uint ABI_VERSION = 1;
+const uint ABI_VERSION = 2;
 const CInt KEY_LAST = 348;
 const CInt MOUSE_LAST = 7;
 const usz MAX_GAMEPADS = 16;
@@ -220,6 +220,14 @@ struct Fullscreen
 	VideoMode mode;
 }
 
+<* Where the picture of a window is seen that another program shows: in pixels, with the content scale there, 0 for 1. *>
+struct Elsewhere
+{
+	uint width, height;
+	float scale;
+	bool focused;
+}
+
 alias GlProc = fn void();
 alias VkGetInstanceProcAddr = fn GlProc(uptr instance, ZString name);
 
@@ -372,6 +380,7 @@ extern fn bool Context.set_raw_mouse_motion(self, Window w, bool on) @cname("fx_
 extern fn bool Context.raw_mouse_motion(self, Window w) @cname("fx_platform_window_raw_mouse_motion");
 extern fn Error fx_platform_window_set_cursor_pos(Context ctx, Window w, double x, double y);
 extern fn Error fx_platform_window_set_cursor_shape(Context ctx, Window w, CursorShape shape);
+extern fn CursorShape Context.cursor_shape(self, Window w) @cname("fx_platform_window_cursor_shape");
 extern fn Error fx_platform_window_set_cursor_image(Context ctx, Window w, Image* image);
 
 extern fn Monitor* fx_platform_monitors(Context ctx, usz* count);
@@ -382,6 +391,10 @@ extern fn iptr Context.monitor_at(self, int x, int y) @cname("fx_platform_monito
 extern fn Error fx_platform_window_set_fullscreen(Context ctx, Window w, Fullscreen* wanted);
 extern fn Fullscreen Context.fullscreen(self, Window w) @cname("fx_platform_window_fullscreen");
 extern fn iptr Context.window_monitor(self, Window w) @cname("fx_platform_window_monitor");
+
+extern fn Error fx_platform_window_show_elsewhere(Context ctx, Window w, Elsewhere* where);
+extern fn bool Context.is_elsewhere(self, Window w, Elsewhere* where = null) @cname("fx_platform_window_is_elsewhere");
+extern fn Error fx_platform_window_send(Context ctx, Window w, Event* e);
 
 extern fn Error fx_platform_window_make_current(Context ctx, Window w);
 extern fn void Context.clear_current(self) @cname("fx_platform_clear_current");
@@ -395,6 +408,7 @@ extern fn Error fx_platform_window_create_vulkan_surface(Context ctx, Window w, 
 extern fn Error fx_platform_window_set_text_input(Context ctx, Window w, bool on);
 extern fn bool Context.text_input(self, Window w) @cname("fx_platform_window_text_input");
 extern fn Error fx_platform_window_set_text_input_area(Context ctx, Window w, int x, int y, uint width, uint height);
+extern fn Rect Context.text_input_area(self, Window w) @cname("fx_platform_window_text_input_area");
 extern fn void Context.preedit(self, Preedit* out) @cname("fx_platform_preedit_get");
 extern fn Error fx_platform_window_set_text_input_field(Context ctx, Window w, TextField* field);
 extern fn EditedText Context.edited_text(self) @cname("fx_platform_edited_text_get");
@@ -489,6 +503,14 @@ fn Monitor[] Context.monitors(self) { usz n; Monitor* m = fx_platform_monitors(s
 fn void? Context.refresh_monitors(self) => check(fx_platform_refresh_monitors(self));
 fn VideoMode[] Context.monitor_modes(self, usz monitor) { usz n; VideoMode* m = fx_platform_monitor_modes(self, monitor, &n); return m[:n]; }
 fn void? Context.set_fullscreen(self, Window w, Fullscreen wanted) => check(fx_platform_window_set_fullscreen(self, w, &wanted));
+
+<* Takes a window off the screen, for as long as another program shows it: it answers as one of that size and scale, and what the program asks of it
+   is kept and not done. *>
+fn void? Context.show_elsewhere(self, Window w, Elsewhere where) => check(fx_platform_window_show_elsewhere(self, w, &where));
+<* It stands by itself again, as the program last asked. *>
+fn void? Context.show_itself(self, Window w) => check(fx_platform_window_show_elsewhere(self, w, null));
+<* What the person did to its picture elsewhere, to come with the next pump. *>
+fn void? Context.send(self, Window w, Event* e) => check(fx_platform_window_send(self, w, e));
 
 fn void? Context.make_current(self, Window w) => check(fx_platform_window_make_current(self, w));
 fn void? Context.swap_buffers(self, Window w) => check(fx_platform_window_swap_buffers(self, w));

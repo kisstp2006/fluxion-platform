@@ -54,7 +54,7 @@ a call naming it does nothing. Text is UTF-8.
 | | What it is |
 | --- | --- |
 | Context | `fx_platform_create`, `pump`, `pump_wait`, `post`, `poll`; the backend this run got (`fx_platform_backend_of`) and which ones this build has (`fx_platform_supported`). |
-| Windows | Create and destroy, title, size and position, framebuffer size and content scale, iconify, maximize, focus, size limits, opacity, decorations, topmost, icons, a phone's safe area, the native handle. |
+| Windows | Create and destroy, title, size and position, framebuffer size and content scale, iconify, maximize, focus, size limits, opacity, decorations, topmost, icons, a phone's safe area, the native handle. A window that another program shows, as an editor shows the game it plays: hidden, while it answers as one that stands there, and hears what is done to it there (`show_elsewhere`, `send`). |
 | Input | Key, character, mouse, scroll, touch and drop events; what is held right now (`key_down`, `mouse_down`, `cursor_pos`), sticky keys, the cursor's mode, shape and image, raw mouse motion. |
 | Monitors | Geometry, work area, scale and current mode; every mode only when asked (`fx_platform_monitor_modes`); fullscreen, borderless or with a mode of its own. |
 | Gamepads | Up to 16, in the standard layout, with SDL-style mapping files (`update_gamepad_mappings`) and a deadzone. |

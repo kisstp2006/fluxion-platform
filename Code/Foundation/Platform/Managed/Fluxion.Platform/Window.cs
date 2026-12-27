@@ -92,7 +92,8 @@ public readonly unsafe struct Window(Context context, uint id) : IEquatable<Wind
     /// <summary>Unaccelerated motion while Disabled, where the system has it; setting says nothing when it has not.</summary>
     public bool RawMouseMotion { get => Native.fx_platform_window_raw_mouse_motion(Ctx, Id); set => Native.fx_platform_window_set_raw_mouse_motion(Ctx, Id, value); }
     public void SetCursorPos(double x, double y) => PlatformException.Check(Native.fx_platform_window_set_cursor_pos(Ctx, Id, x, y));
-    public CursorShape CursorShape { set => PlatformException.Check(Native.fx_platform_window_set_cursor_shape(Ctx, Id, value)); }
+    /// <summary>The last that was set, which a cursor image does not change.</summary>
+    public CursorShape CursorShape { get => Native.fx_platform_window_cursor_shape(Ctx, Id); set => PlatformException.Check(Native.fx_platform_window_set_cursor_shape(Ctx, Id, value)); }
 
     /// <summary>null: back to the shape.</summary>
     public void SetCursorImage(PixelImage? image)
@@ -119,6 +120,25 @@ public readonly unsafe struct Window(Context context, uint id) : IEquatable<Wind
 
     /// <summary>The monitor it is mostly on: -1 when there are none.</summary>
     public int Monitor => (int)Native.fx_platform_window_monitor(Ctx, Id);
+
+    // --- Shown by another program --------------------------------------------------
+
+    /// <summary>Takes the window off the screen, for as long as another program shows it: it answers as one of that size and scale, and says by its
+    /// events when another call changes them. What the program asks of it, to be shown, to fill the screen, to hold the pointer, is kept and not done.</summary>
+    public void ShowElsewhere(Elsewhere where) => PlatformException.Check(Native.fx_platform_window_show_elsewhere(Ctx, Id, &where));
+
+    /// <summary>It stands by itself again, as the program last asked.</summary>
+    public void ShowItself() => PlatformException.Check(Native.fx_platform_window_show_elsewhere(Ctx, Id, null));
+
+    /// <summary>Where another program shows it; null for a window that stands by itself.</summary>
+    public Elsewhere? Elsewhere { get { Elsewhere where; return Native.fx_platform_window_is_elsewhere(Ctx, Id, &where) ? where : null; } }
+
+    /// <summary>What the person did to its picture elsewhere: a key, a character, the pointer's or a finger's doing, or a wish to close it. It comes with
+    /// the next pump, as though the system had said it.</summary>
+    public void Send(in Event happened)
+    {
+        fixed (Event* e = &happened) PlatformException.Check(Native.fx_platform_window_send(Ctx, Id, e));
+    }
 
     // --- OpenGL and Vulkan -------------------------------------------------------
 
@@ -151,6 +171,7 @@ public readonly unsafe struct Window(Context context, uint id) : IEquatable<Wind
 
     /// <summary>Where the caret is, in the window: where an input method puts its window.</summary>
     public void SetTextInputArea(int x, int y, uint width, uint height) => PlatformException.Check(Native.fx_platform_window_set_text_input_area(Ctx, Id, x, y, width, height));
+    public TextArea TextInputArea => Native.fx_platform_window_text_input_area(Ctx, Id);
 
     public void SetTextInputField(TextField field)
     {

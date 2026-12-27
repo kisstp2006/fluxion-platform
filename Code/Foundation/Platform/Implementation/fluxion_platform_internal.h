@@ -166,7 +166,12 @@ typedef struct fx__entry {
     void *native;
     bool should_close, raw_motion, text_input, decorated, resizable, topmost;
     fx_platform_cursor_mode cursor_mode;
+    fx_platform_cursor_shape cursor_shape;
     fx_platform_fullscreen fullscreen;
+    fx_platform_rect text_area;
+    bool shown;                  /* as the program last asked */
+    bool is_elsewhere, maximized; /* maximized: what it is asked to be meanwhile */
+    fx_platform_elsewhere where;
 } fx__entry;
 
 typedef struct fx__mapping fx__mapping;
@@ -218,6 +223,8 @@ struct fx_platform_context {
 };
 
 /* Between the parts of the context. */
+/* In the system's units, as the program sees it. */
+void fx__elsewhere_size(const fx__entry *e, uint32_t out[2]);
 fx__entry *fx__entry_of(const fx_platform_context *ctx, fx_platform_window w);
 void fx__clear_input(fx_platform_context *ctx);
 void fx__apply_input(fx_platform_context *ctx, const fx_platform_event *e);
@@ -240,7 +247,10 @@ fx_platform_error fx__keep_chosen(fx_platform_context *ctx, const fx_platform_ev
     if (!err) e->field = value;                                          \
     return err
 
-/* For the backends. */
+/* An event of the library's own, whatever it is about. */
+void fx__queue(fx_platform_context *ctx, const fx_platform_event *e);
+
+/* For the backends: what the system said. */
 void fx__push(fx_platform_context *ctx, const fx_platform_event *e);
 /* Room for what an event of this pump points at; NULL sets push_failed. */
 void *fx__arena_alloc(fx_platform_context *ctx, size_t size);

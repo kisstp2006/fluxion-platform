@@ -65,6 +65,26 @@ public struct Fullscreen
     public VideoMode Mode;
 }
 
+/// <summary>Where the picture of a window is seen that another program shows, as an editor shows the game it plays.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct Elsewhere
+{
+    /// <summary>The picture's, in pixels.</summary>
+    public uint Width, Height;
+    /// <summary>The content scale there; 0 is 1.</summary>
+    public float Scale;
+    /// <summary>Whether the person's keys go to it.</summary>
+    public bool Focused;
+}
+
+/// <summary>Where a caret is, in the window.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct TextArea
+{
+    public int X, Y;
+    public uint Width, Height;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct ScrollLines
 {

@@ -11,7 +11,7 @@ const c_shared_flags: []const []const u8 = &.{ "-std=c11", "-Wall", "-Wextra", "
 
 /// What every target compiles: the context and its parts, and the backend with no windows.
 const common_sources: []const []const u8 = &.{
-    "fluxion_platform.c",           "fluxion_platform_window.c", "fluxion_platform_cursor.c",  "fluxion_platform_monitor.c",
+    "fluxion_platform.c",           "fluxion_platform_window.c", "fluxion_platform_elsewhere.c", "fluxion_platform_cursor.c",  "fluxion_platform_monitor.c",
     "fluxion_platform_input.c",     "fluxion_platform_keys.c",   "fluxion_platform_text.c",    "fluxion_platform_clipboard.c",
     "fluxion_platform_dialog.c",    "fluxion_platform_gamepad.c", "fluxion_platform_gl.c",     "fluxion_platform_vulkan.c",
     "fluxion_platform_culture.c",   "NoImpl/fluxion_platform_none.c",
