@@ -209,7 +209,8 @@ static fx_platform_error pump(fx_platform_context *ctx, int32_t timeout_ms, bool
     }
     ctx->len = kept, ctx->read = 0, ctx->pumped = 0, ctx->push_failed = false;
     arena_reset(&ctx->arena);
-    if (waiting && ctx->vt->wait) ctx->vt->wait(ctx->impl, timeout_ms);
+    /* Something that is there already is not waited for. */
+    if (waiting && !kept && ctx->vt->wait) ctx->vt->wait(ctx->impl, timeout_ms);
     fx_platform_error err = ctx->vt->pump(ctx->impl);
     fx__refresh_gamepads(ctx);
     ctx->pumped = ctx->len;

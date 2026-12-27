@@ -258,7 +258,10 @@ void test_elsewhere(void) {
         FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_KEY, .key = {FX_PLATFORM_KEY_A, FX_PLATFORM_KEY_A, 30, FX_PLATFORM_PRESS, 0}}) == FX_PLATFORM_OK);
         FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_CURSOR, .cursor = {120, 80, 4, 2, false}}) == FX_PLATFORM_OK);
         FX_CHECK(fx_platform_window_send(ctx, w, &(fx_platform_event){.kind = FX_PLATFORM_EVENT_DROP}) == FX_PLATFORM_UNAVAILABLE);
-        n = pump_all(ctx, events, 64);
+        /* It is there already, and nothing is waited for. */
+        const int32_t forever = -1;
+        FX_CHECK(fx_platform_pump_wait(ctx, forever) == FX_PLATFORM_OK);
+        for (n = 0; n < FX_COUNT(events) && fx_platform_poll(ctx, &events[n]);) n++;
         e = heard(events, n, FX_PLATFORM_EVENT_KEY);
         FX_CHECK(e && e->window == w && e->key.key == FX_PLATFORM_KEY_A && fx_platform_key_down(ctx, FX_PLATFORM_KEY_A));
         double x, y;
